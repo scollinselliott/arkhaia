@@ -11,7 +11,8 @@ LSSA_LFI(
   n_iter = 1,
   freqs = seq(0.001, 0.5, by = 5e-04),
   intercept = TRUE,
-  AIC = FALSE
+  AIC = FALSE,
+  quiet = FALSE
 )
 
 \method{LSSA_LFI}{time_series}(
@@ -20,7 +21,8 @@ LSSA_LFI(
   n_iter = 1,
   freqs = seq(0.001, 0.5, by = 5e-04),
   intercept = TRUE,
-  AIC = FALSE
+  AIC = FALSE,
+  quiet = FALSE
 )
 }
 \arguments{
@@ -35,6 +37,8 @@ LSSA_LFI(
 \item{intercept}{Whether to include the intercept. Default is \code{TRUE}.}
 
 \item{AIC}{If \code{TRUE}, only the result that has yeilded the lowest AIC is given \insertCite{akaike_information_1973}{arkhaia}. Default is \code{FALSE}.}
+
+\item{quiet}{Whether to suppress warning messages. Default is \code{FALSE}.}
 }
 \value{
 A list containing:

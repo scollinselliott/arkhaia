@@ -1,5 +1,5 @@
 #' Least Squares Fit of Poisson Distribution for Random Right-Censored Data
-#'
+#' 
 #' For a matrix of cross-tabulated counts of observations which constitute a minimum threshold, this function esimates the rate parameter column-wise, either retaining or omitting zeros, by a least-squares approach.
 #' 
 #' @param x A matrix of cross-tabulated counts.

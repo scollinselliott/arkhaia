@@ -63,6 +63,7 @@ LSSA.time_series <- function(x, freqs = seq(0.001, 0.5, by = 0.0005), intercept 
 #' @param freqs A vector of frequencies to evaluate. By default a grid from 0.001 to 0.5 is tested at an interval of 0.005.
 #' @param intercept Whether to include the intercept. Default is \code{TRUE}.
 #' @param AIC If \code{TRUE}, only the result that has yeilded the lowest AIC is given \insertCite{akaike_information_1973}{arkhaia}. Default is \code{FALSE}.
+#' @param quiet Whether to suppress warning messages. Default is \code{FALSE}.
 #' @returns A list containing:
 #' \itemize{
 #'  \item A list of the coefficients for each iteration (the intercept is included in the first iteration).
@@ -76,13 +77,13 @@ LSSA.time_series <- function(x, freqs = seq(0.001, 0.5, by = 0.0005), intercept 
 #'
 #' @importFrom Rdpack reprompt
 #' @export
-LSSA_LFI <- function(x, subset = NULL, n_iter = 1, freqs = seq(0.001, 0.5, by = 0.0005), intercept = TRUE, AIC = FALSE) {
+LSSA_LFI <- function(x, subset = NULL, n_iter = 1, freqs = seq(0.001, 0.5, by = 0.0005), intercept = TRUE, AIC = FALSE, quiet = FALSE) {
     UseMethod("LSSA_LFI")
 }
 
 #' @rdname LSSA_LFI
 #' @export
-LSSA_LFI.time_series <- function(x, subset = NULL, n_iter = 1, freqs = seq(0.001, 0.5, by = 0.0005), intercept = TRUE, AIC = FALSE) {
+LSSA_LFI.time_series <- function(x, subset = NULL, n_iter = 1, freqs = seq(0.001, 0.5, by = 0.0005), intercept = TRUE, AIC = FALSE, quiet = FALSE) {
   if (!is.null(subset)) {
     if (subset %in% levels(x$variate)) {
       x <- x[x$variate == subset, ]
@@ -92,7 +93,7 @@ LSSA_LFI.time_series <- function(x, subset = NULL, n_iter = 1, freqs = seq(0.001
     }
   }
   x$variate <- factor(x$variate)
-  if (nlevels(x[,3]) > 1) {
+  if (nlevels(x[,3]) > 1 & quiet == FALSE) {
     warning("more than one variate in time series. Pooling observations.")
   }
 
@@ -114,6 +115,12 @@ LSSA_LFI.time_series <- function(x, subset = NULL, n_iter = 1, freqs = seq(0.001
   }
   class(out) <- c("LSSA_LFI", "list")
 
+  nxi <- nrow(x)
+  rss0 <- sum((x[,2] - mean(x[,2]))^2)
+  aic0 <- 2 * (1) + nxi * log(rss0 / nxi) + nxi + nxi * log(2 * pi)
+  if (aic0 < min(out0[,6]) & quiet == FALSE) {
+    warning(paste0('intercept-only model scores better than LSSA-LFI model. AIC:', aic0))
+  }
   return(out)
 }
 
@@ -246,6 +253,7 @@ repartition <- function(x, set = NULL) {
 #' @rdname repartition
 #' @export
 repartition.time_series <- function(x, set = NULL) {
+  x$variate <- factor(x$variate)
   if (!is.list(set)) {
     stop("repartitioning set must be provided.")
   }
@@ -521,6 +529,8 @@ LSSA_LFI_epoch.time_series <- function(x, pair = NULL, n_iter = 1, freqs = seq(0
   }
   mat_k <- matrix(NA, nrow = length(t_), ncol = length(h_))
   mat_n <- matrix(NA, nrow = length(t_), ncol = length(h_))
+  mat_params <- matrix(NA, nrow = length(t_), ncol = length(h_))
+
 
   for (ti in 1:length(t_)) {
     for (hi in 1:length(h_)) {
@@ -543,6 +553,8 @@ LSSA_LFI_epoch.time_series <- function(x, pair = NULL, n_iter = 1, freqs = seq(0
         if (do_lssa == TRUE) {
           n_iter_ <- min(c(n_obs_, n_iter))
           out0 <- LSSA_LFI_validated(trimmed, pair, n_iter = n_iter_, freqs = freqs, intercept = intercept, prob = "haldane")
+          out1 <- LSSA_LFI(trimmed, n_iter = n_iter_, freqs = freqs, intercept = intercept, AIC = FALSE, quiet = TRUE)
+
           mat_k[(length(h_) - hi)+1,ti] <- out0$coefs[1]
           mat_n[(length(h_) - hi)+1,ti] <- out0$coefs[2]
         }
@@ -682,7 +694,7 @@ LSSA_LFI_comp.time_series <- function(x, freqs = seq(0.001, 0.5, by = 0.0005), i
     xsub <- x[x$variate == lev[i], ]
     xsub$variate <- factor(xsub$variate)
     nxi <- nrow(xsub)
-    lssa_lfi_i <- LSSA_LFI(xsub, n_iter = nxi-1, intercept = intrcpt, AIC = TRUE)
+    lssa_lfi_i <- LSSA_LFI(xsub, n_iter = nxi-1, intercept = intrcpt, AIC = TRUE, quiet = TRUE)
     k <- length(lssa_lfi_i$rss)
     rss0 <- sum((xsub[,2] - mean(xsub[,2]))^2)
     aic0 <- 2 * (1) + nxi * log(rss0 / nxi) + nxi + nxi * log(2 * pi)
