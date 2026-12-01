@@ -3,7 +3,7 @@
 \name{LSSA_LFI_dependence_perm}
 \alias{LSSA_LFI_dependence_perm}
 \alias{LSSA_LFI_dependence_perm.time_series}
-\title{Linear Dependence via LSSA-LFI Model Selection of Partitioned Variates: Monte Carlo Permutation Test}
+\title{Linear Dependence via LSSA-LFI Model Selection: Monte Carlo Permutation Error}
 \usage{
 LSSA_LFI_dependence_perm(
   x,

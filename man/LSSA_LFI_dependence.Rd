@@ -3,7 +3,7 @@
 \name{LSSA_LFI_dependence}
 \alias{LSSA_LFI_dependence}
 \alias{LSSA_LFI_dependence.time_series}
-\title{Linear Dependence via LSSA-LFI Model Selection of Partitioned Variates}
+\title{Linear Dependence via LSSA-LFI Model Selection}
 \usage{
 LSSA_LFI_dependence(
   x,

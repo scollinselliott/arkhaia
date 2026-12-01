@@ -3,7 +3,7 @@
 \name{LSSA_LFI_validated}
 \alias{LSSA_LFI_validated}
 \alias{LSSA_LFI_validated.time_series}
-\title{Validated Linear Dependence via LSSA-LFI}
+\title{Linear Dependence via LSSA-LFI Model Selection: Validation}
 \usage{
 LSSA_LFI_validated(
   x,
