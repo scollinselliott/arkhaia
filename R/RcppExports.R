@@ -39,8 +39,26 @@ LSSA_LFI_dependence_arma <- function(x, start_idx, x_rows, sets, n_iter, freq, i
 
 #' @useDynLib arkhaia
 #' @importFrom Rcpp sourceCpp
+LSSA_LFI_dependence_arma2 <- function(x, start_idx, x_rows, sets, n_iter, freq, intercept) {
+    .Call('_arkhaia_LSSA_LFI_dependence_arma2', PACKAGE = 'arkhaia', x, start_idx, x_rows, sets, n_iter, freq, intercept)
+}
+
+#' @useDynLib arkhaia
+#' @importFrom Rcpp sourceCpp
+LSSA_LFI_dependence_perm_arma <- function(x, start_idx, x_rows, sets, n_iter, freq, intercept, mc) {
+    .Call('_arkhaia_LSSA_LFI_dependence_perm_arma', PACKAGE = 'arkhaia', x, start_idx, x_rows, sets, n_iter, freq, intercept, mc)
+}
+
+#' @useDynLib arkhaia
+#' @importFrom Rcpp sourceCpp
 LSSA_LFI_multi_arma <- function(x, start_idx, x_rows, n_iter, freq, intercept) {
     .Call('_arkhaia_LSSA_LFI_multi_arma', PACKAGE = 'arkhaia', x, start_idx, x_rows, n_iter, freq, intercept)
+}
+
+#' @useDynLib arkhaia
+#' @importFrom Rcpp sourceCpp
+LSSA_LFI_error_arma <- function(x, start_idx, sets, x_rows, n_iter, freq, intercept, sd, mc) {
+    .Call('_arkhaia_LSSA_LFI_error_arma', PACKAGE = 'arkhaia', x, start_idx, sets, x_rows, n_iter, freq, intercept, sd, mc)
 }
 
 #' @useDynLib arkhaia

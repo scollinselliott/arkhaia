@@ -138,7 +138,6 @@ test_that("AIC values correct in LSSA_LFI_multi - including intercept", {
 })
 
 test_that("LSSA_LFI_comp chooses better fitting model than LSSA_LFI_multi", {
-
   Y3_repar <- repartition(Y3, list(c("x1","x2"), "x3"))
   Y3_repar_multi <- LSSA_LFI_multi(Y3_repar, n_iter = 100, intercept = FALSE, AIC = TRUE)
   aic1 <- Y3_repar_multi["aic"]
@@ -150,3 +149,15 @@ test_that("LSSA_LFI_comp chooses better fitting model than LSSA_LFI_multi", {
   expect_true(aic2 < aic1)
 })
 
+
+test_that("LSSA_LFI_error works", {
+  Y3_repar <- repartition(Y3, list(c("x1","x2"), "x3"))
+  Y3_repar_multi <- LSSA_LFI_multi(Y3_repar, n_iter = 100, intercept = FALSE, AIC = TRUE)
+  aic1 <- Y3_repar_multi["aic"]
+
+  Y3_repar_multi <- LSSA_LFI_multi(Y3_repar, n_iter = 100, intercept = FALSE, AIC = TRUE)
+  out <- LSSA_LFI_comp(Y3_repar, intercept = FALSE) 
+  aic2 <- out$aic
+
+  expect_true(aic2 < aic1)
+})

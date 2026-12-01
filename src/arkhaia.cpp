@@ -156,8 +156,6 @@ arma::mat LSSA_LFI_arma(const arma::mat & x, int n_iter, const arma::colvec & fr
         Rcpp::stop("no lowest peak in frequencies detected. Increase upper threshold of freqs");
     }
 
-    // ERROR IS HERE
-
     double freq1 = freq[idx];
     double epsilon2 = first(idx,1); 
 
@@ -245,8 +243,6 @@ arma::mat LSSA_LFI_arma(const arma::mat & x, int n_iter, const arma::colvec & fr
         }
     }
 
-    // Rcpp::List out = Rcpp::List::create(Rcpp::Named("coefs") = coefs, Rcpp::Named("freqs") = freqs, Rcpp::Named("rss") = rss, Rcpp::Named("aic") = aic);
-
     int n_out;
     if (end == 1) {
         n_out = limit;
@@ -281,8 +277,6 @@ arma::mat LSSA_LFI_arma(const arma::mat & x, int n_iter, const arma::colvec & fr
         out.col(4) = rss;
         out.col(5) = aic;
     }
-        
-    // out = Rcpp::List::create(Rcpp::Named("coefs") = coefs0, Rcpp::Named("freqs") = freqs0, Rcpp::Named("rss") = rss0, Rcpp::Named("aic") = aic0);
 
     return out;
 }
@@ -356,16 +350,6 @@ arma::mat partition_list_to_matrix_arma(Rcpp::List x) {
 //' @importFrom Rcpp sourceCpp
 // [[Rcpp::export]]
 int LSSA_LFI_dependence_arma(arma::mat & x, arma::vec & start_idx, arma::vec & x_rows, arma::mat & sets, int n_iter, const arma::colvec & freq, int intercept) {
-
-    // // datasets
-    // int n = x.size();
-    // arma::vec x_nrows(n);
-    // int n_obs = 0;
-    // for (int i = 0; i < n; i++) {
-    //     arma::mat M = x[i];
-    //     x_nrows[i] = M.n_rows;
-    //     n_obs = n_obs + M.n_rows;
-    // }
 
     int n_obs = x.n_rows;
 
@@ -442,6 +426,114 @@ int LSSA_LFI_dependence_arma(arma::mat & x, arma::vec & start_idx, arma::vec & x
 //' @useDynLib arkhaia
 //' @importFrom Rcpp sourceCpp
 // [[Rcpp::export]]
+int LSSA_LFI_dependence_arma2(arma::mat & x, arma::vec & start_idx, arma::vec & x_rows, arma::mat & sets, int n_iter, const arma::colvec & freq, int intercept) {
+
+    int n_obs = x.n_rows;
+
+    // proceed by partitions
+    int np = sets.n_rows;
+    int nc = sets.n_cols;
+
+    // track 
+    Rcpp::IntegerVector n_sets (np);
+    // ending index of Y
+    Rcpp::IntegerMatrix nY_start (np , nc);
+    Rcpp::IntegerMatrix nY_end (np , nc);
+
+    arma::vec aic_min (np);
+
+    arma::mat Y (np * n_obs,2);
+    int k = 0;
+
+    for (int P = 0; P < np; P++) {
+        arma::rowvec A = sets.row(P);
+        int nA = arma::max(A) + 1;
+
+        n_sets[P] = nA;
+
+        for (int Q = 0; Q < nA; Q++) {
+            nY_start(P, Q) = k;
+            for (int Q2 = 0; Q2 < nc; Q2++) {
+                if (A[Q2] == Q) {
+                    int h = start_idx[Q2];
+                    int nh = x_rows[Q2];
+                    for (int hi = h; hi < (h + nh); hi++) {
+                        Y(k, 0) = x(hi, 0);
+                        Y(k, 1) = x(hi, 1);
+                        k = k + 1;
+                    }
+                }
+            }
+            nY_end(P, Q) = k;
+        }
+    }
+
+    int s0 = 0;
+    int sn = 0;
+
+    for (int P = 0; P < np; P++) {
+        arma::vec epsilon (n_iter); 
+        int n_iter_max = n_iter;
+        
+        for (int Q = 0; Q < n_sets[P]; Q++) {
+        // for (int Q = 0; Q < nA; Q++) {
+
+            s0 = nY_start(P, Q);
+            sn = nY_end(P, Q);
+
+            arma::mat W = LSSA_LFI_arma(Y.rows( s0 , sn -1 ), n_iter, freq, intercept);
+
+            arma::vec rss = W.col(4);
+            int n_rss = rss.n_elem;
+            for (int i = 0; i < n_rss; i++) {
+                epsilon[i] = epsilon[i] + rss[i];
+            }
+
+            if (n_rss < n_iter_max) {
+                n_iter_max = n_rss;
+            }
+        }
+
+        arma::vec epsilon2 (n_iter_max);
+        for (int i = 0; i < n_iter_max; i++) {
+            epsilon2[i] = epsilon[i];
+        }
+
+        arma::vec n_iter_out = arma::linspace(1, n_iter_max, n_iter_max);
+        arma::vec aic = 2 * n_sets[P] * (n_iter_out * 3 + 1 + intercept) + n_obs * log(epsilon2 / n_obs) + n_obs + n_obs * log(2 * M_PI);
+
+        aic_min[P] =  arma::min(aic);
+
+    }
+
+    int out = arma::index_min(aic_min);
+
+    return out;
+}
+
+
+
+
+//' @useDynLib arkhaia
+//' @importFrom Rcpp sourceCpp
+// [[Rcpp::export]]
+arma::vec LSSA_LFI_dependence_perm_arma(arma::mat & x, arma::vec & start_idx, arma::vec & x_rows, arma::mat & sets, int n_iter, const arma::colvec & freq, int intercept, int mc) {
+   
+    arma::vec out (mc);
+
+    for (int m = 0; m < mc; ++m) { 
+        arma::mat y = arma::shuffle( x, 0 );
+        out[m] = LSSA_LFI_dependence_arma(y, start_idx, x_rows, sets, n_iter, freq, intercept);
+    }
+
+    return out;
+}
+
+
+
+//' @useDynLib arkhaia
+//' @importFrom Rcpp sourceCpp
+// [[Rcpp::export]]
 arma::mat LSSA_LFI_multi_arma(arma::mat & x, arma::vec & start_idx, arma::vec & x_rows, int n_iter, const arma::colvec & freq, int intercept) {
 
     int n_obs = x.n_rows;
@@ -489,6 +581,48 @@ arma::mat LSSA_LFI_multi_arma(arma::mat & x, arma::vec & start_idx, arma::vec & 
     out.col(2) = aic;
 
     return out;
+}
+
+
+
+//' @useDynLib arkhaia
+//' @importFrom Rcpp sourceCpp
+// [[Rcpp::export]]
+arma::mat LSSA_LFI_error_arma(arma::mat & x, arma::vec & start_idx, arma::mat & sets, arma::vec & x_rows, int n_iter, const arma::colvec & freq, int intercept, double sd, int mc) {
+  arma::vec x0 = x.col(0);
+
+  arma::mat mod = LSSA_LFI_model_arma(x, x0, n_iter, freq, intercept);
+
+  double nr = x.n_rows;
+
+  Rcpp::NumericVector n_mod (mc);
+
+  Rcpp::NumericVector var0 (1);
+  arma::vec epsilon(x.n_rows);
+  
+  if (sd < 0) {
+    arma::mat fit = LSSA_LFI_multi_arma(x, start_idx, x_rows, n_iter, freq, intercept);
+    arma::vec aic0 = fit.col(2);
+    Rcpp::NumericVector aic(nr);
+    aic = aic0;
+    int fit_idx = Rcpp::which_min(aic);
+    double rss = fit(fit_idx , 1);
+    var0[0] = rss/nr;
+    var0 = Rcpp::sqrt(var0);
+    sd = var0[0];
+  }
+
+
+  Rcpp::Rcout << "output : " << sd << "\n";
+  arma::mat xm = mod;
+
+  for (int i = 0; i < mc; i++) {
+    epsilon = Rcpp::rnorm(nr, 0, sd); 
+    xm.col(1) = mod.col(1) + epsilon;
+    n_mod[i] = LSSA_LFI_dependence_arma(xm, start_idx, x_rows, sets, n_iter, freq, intercept);
+  }
+
+  return(n_mod);
 }
 
 
