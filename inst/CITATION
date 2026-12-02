@@ -3,7 +3,7 @@ bibentry(
   title    = "arkhaia: Archaeological and Historical Analysis",
   author   = c(person(c("Stephen", "A."), "Collins-Elliott", role = c("aut", "cre"), email = "sce@utk.edu")),
   year     = "2026",
-  note   =  "R package version 0.6.20",
+  note   =  "R package version 0.6.21",
   url      = "https://github.com/scollinselliott/arkhaia",
   key      = "collins-elliott_arkhaia_2026",
   header  = "Citations may be made to specific papers below, but to cite the package generally, please use:"

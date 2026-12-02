@@ -194,7 +194,6 @@ LSSA_LFI_dependence.time_series <- function(x, sets = NULL, n_iter = 1, freqs = 
 
 
 
-
 #' Linear Dependence via LSSA-LFI Model Selection: Monte Carlo Permutation Error
 #'
 #' For a \code{\link[arkhaia]{time_series}} with multiple variates, will compute the Akaike Information Criterion (AIC) for candidate partitions of sets of variates \insertCite{akaike_information_1973}{arkhaia}, using a \code{\link[arkhaia]{LSSA_LFI}} model, in order to determine whether variates are dependent upon the same process.
@@ -260,7 +259,6 @@ LSSA_LFI_dependence_perm.time_series <- function(x, sets = NULL, n_iter = 1, fre
   
   return(out)
 }
-
 
 
 
@@ -1378,7 +1376,7 @@ LSSA_LFI_dependence_error.time_series <- function(x, sets = NULL, test = NULL, n
     mod <- LSSA_LFI_model(x_tmp, t_ = x_tmp[,1], n_iter = comp$k[i], freqs = freqs, intercept = intercept)
 
     x_mod[x_rep$variate == lev[i],]$x <- mod$x
-    eps[x_rep$variate == lev[i],] <- rnorm(mc* nrow(x_tmp), 0, sqrt(comp$rss[i]/nrow(x_tmp)))
+    eps[x_rep$variate == lev[i],] <- stats::rnorm(mc* nrow(x_tmp), 0, sqrt(comp$rss[i]/nrow(x_tmp)))
   }
   plot(x_mod)
   x_mod0 <- matrix(x_mod[,2], nrow = nrow(x_mod), ncol = mc)
