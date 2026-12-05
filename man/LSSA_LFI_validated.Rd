@@ -7,26 +7,32 @@
 \usage{
 LSSA_LFI_validated(
   x,
-  pair = NULL,
+  dep = NULL,
   n_iter = 1,
   freqs = seq(0.001, 0.5, by = 5e-04),
   intercept = TRUE,
+  method = "resampling",
+  sigma2 = NULL,
+  mc = 1e+05,
   prob = "haldane"
 )
 
 \method{LSSA_LFI_validated}{time_series}(
   x,
-  pair = NULL,
+  dep = NULL,
   n_iter = 1,
   freqs = seq(0.001, 0.5, by = 5e-04),
   intercept = TRUE,
+  method = "resampling",
+  sigma2 = NULL,
+  mc = 1e+05,
   prob = "haldane"
 )
 }
 \arguments{
 \item{x}{A \code{\link[arkhaia]{time_series}} object with at least three variates.}
 
-\item{pair}{The pair of series to evaluate in the \code{x}, given levels in \code{x$variate}.}
+\item{dep}{A vector of the dependent variates to evaluate in \code{x}, given levels in \code{x$variate}.}
 
 \item{n_iter}{The number of iterations to run. Default is 1.}
 
@@ -34,13 +40,31 @@ LSSA_LFI_validated(
 
 \item{intercept}{Whether to include the intercept in the least squares spectral analysis via lowest frequency iteration (LSSA-LFI). Default is \code{TRUE}.}
 
-\item{prob}{The form of probability used in the output \insertCite{haldane_note_1932,jeffreys_theory_1961}{arkhaia}. Default is \code{"haldane"}, returning a probability of \eqn{k/(n-2)}, where \eqn{k} are the number of times the pair is validated as dependent, and \eqn{n} is the total number of variates in the input. If \code{"jeffreys"} is used, the Jeffreys prior is used in a Beta distribution, returning \eqn{\alpha = k + 0.5, \beta = n - k - 1.5}, with a mean probability of \eqn{\alpha/(\alpha + \beta)}. The option \code{"laplace"} uses a flat prior, returning \eqn{\alpha = k + 1, \beta = n - k - 1}. Note that the mean of the Beta distribution is not necessarily the most probable outcome.}
+\item{method}{The method of validation to be used to produce a probability density (according to a Beta distribution) of whether the variates in \code{dep} are linearlly dependent. Options are:
+\itemize{
+ \item \code{resampling} Resamples random observations from the LSSA-LFI model selected for the dependent variates on each iteration, and evaluates whether a LSSA-LFI model of linear dependence with number of terms \eqn{k > 0} is chosen again. Variance of the resamples is set with \code{sigma2}.
+ \item \code{permutation} Uses Monte Carlo permutation of observations among the dependent variates. On each iteration, observations between the dependent variates are shuffled, and evaluates whether a LSSA-LFI model of linear dependence with number of terms \eqn{k > 0} is chosen again.
+ \item \code{attendant} Requires the inclusion of additional variates beyond those in \code{dep}. Linear dependence is then re-evaluated including each additional variate as an "attendant" variate.
+}}
+
+\item{sigma2}{The variance of normal distribution used in resampling. If \code{NULL} (the default), variance is set according to the mean squared error yielded from the best-fitting LSSA-LFI model.}
+
+\item{mc}{The number of Monte Carlo samples to draw if using \code{resampling} or \code{permutation}. Default is \code{10e4}.}
+
+\item{prob}{The prior probability used in the output \insertCite{haldane_note_1932,jeffreys_theory_1961}{arkhaia}. Default is \code{"haldane"}, returning a probability of \eqn{k/(n-2)}, where \eqn{k} are the number of times the pair is validated as dependent, and \eqn{n} is the total number of variates in the input. If \code{"jeffreys"} is used, the Jeffreys prior is used in a Beta distribution, returning \eqn{\alpha = k + 0.5, \beta = n - k - 1.5}, with a mean probability of \eqn{\alpha/(\alpha + \beta)}. The option \code{"laplace"} uses a flat prior, returning \eqn{\alpha = k + 1, \beta = n - k - 1}. Note that the mean of the Beta distribution is not necessarily the most probable outcome.}
 }
 \value{
-The probability of linear dependence between two time series, in which 1 indicates certainty in linear dependence and 0 indicates independence.
+A list containing:
+\itemize{
+ \item \code{mean} The expected value of the probability that there is linear dependence between two time series, in which 1 indicates linear dependence (in terms of a LSSA-LFI model) and 0 indicates independence, for all variates in \code{dep}
+ \item \code{coefs} The coefficients of a probability distribution. If \code{prob} is \code{"haldane"}, the terms are \code{k} and \code{n} (since a Beta distribution with a zero is undefined). If \code{prob} is either \code{"jeffreys"} or \code{"laplace"}, the parameters of a Beta distribution are given as \code{alpha} and \code{beta}.
+}
 }
 \description{
-Probability of linear dependence between two groups of time series observations using a LSSA-LFI model selection (see \code{\link[arkhaia]{LSSA_LFI_dependence}}), on the basis of the inclusion of a third "attendant" variate. The pair of series to be evaluated must be given, with the third attendant variate is selected from all remaining variates in the time series. The input must include at least three times series.
+Probability of linear dependence between two groups of time series observations using a LSSA-LFI model selection (see \code{\link[arkhaia]{LSSA_LFI_dependence}}) established by a validation procedure.
+}
+\details{
+, on the basis of the inclusion of a third "attendant" variate. The pair of series to be evaluated must be given, with the third attendant variate is selected from all remaining variates in the time series. The input must include at least three times series.
 }
 \references{
 \insertAllCited{}

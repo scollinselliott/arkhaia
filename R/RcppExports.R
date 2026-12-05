@@ -57,6 +57,12 @@ LSSA_LFI_multi_arma <- function(x, start_idx, x_rows, n_iter, freq, intercept) {
 
 #' @useDynLib arkhaia
 #' @importFrom Rcpp sourceCpp
+LSSA_LFI_error_arma <- function(x, x_eps, start_idx, sets, x_rows, n_iter, freq, intercept, mc) {
+    .Call('_arkhaia_LSSA_LFI_error_arma', PACKAGE = 'arkhaia', x, x_eps, start_idx, sets, x_rows, n_iter, freq, intercept, mc)
+}
+
+#' @useDynLib arkhaia
+#' @importFrom Rcpp sourceCpp
 dtem_arma <- function(x, events, gammas, lambdas, weights) {
     .Call('_arkhaia_dtem_arma', PACKAGE = 'arkhaia', x, events, gammas, lambdas, weights)
 }

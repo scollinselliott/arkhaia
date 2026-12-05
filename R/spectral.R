@@ -194,74 +194,6 @@ LSSA_LFI_dependence.time_series <- function(x, sets = NULL, n_iter = 1, freqs = 
 
 
 
-#' Linear Dependence via LSSA-LFI Model Selection: Monte Carlo Permutation Error
-#'
-#' For a \code{\link[arkhaia]{time_series}} with multiple variates, will compute the Akaike Information Criterion (AIC) for candidate partitions of sets of variates \insertCite{akaike_information_1973}{arkhaia}, using a \code{\link[arkhaia]{LSSA_LFI}} model, in order to determine whether variates are dependent upon the same process.
-#' 
-#' @param x A \code{\link[arkhaia]{time_series}} object with more than one variate.
-#' @param sets Candidate partitions of variates to evaluate; must be a \code{list} of \code{lists} containing the indices of the levels  in \code{x$variate}. If left \code{NULL}, two sets are evaluated: all series pooled together \code{[1]} and all series kept separate \code{[2]}.
-#' @param n_iter The number of iterations to run for the least squares spectral analysis via lowest frequency iteration (LSSA-LFI). Default is 1.
-#' @param freqs A vector of frequencies to evaluate. By default a grid from 0.001 to 0.5 is tested at an interval of 0.005.
-#' @param intercept Whether to include the intercept in the least squares spectral analysis via lowest frequency iteration (LSSA-LFI). Default is \code{TRUE}.
-#' @param mc The number of Monte Carlo samples to take. Default is \code{10e5}.
-#' @returns The index of the set yielding the lowest AIC. If \code{sets} is \code{NULL}, the output of \code{[1]} indicates linear dependence among all time series is preferred; if the output is \code{[2]}, linear independence among all time series.
-#'  
-#' @references
-#'   \insertAllCited{}
-#'
-#' @importFrom Rdpack reprompt
-#' @export
-LSSA_LFI_dependence_perm <- function(x, sets = NULL, n_iter = 1, freqs = seq(0.001, 0.5, by = 0.0005), intercept = TRUE, mc = 10e5) {
-    UseMethod("LSSA_LFI_dependence_perm")
-}
-
-#' @rdname LSSA_LFI_dependence_perm
-#' @export
-LSSA_LFI_dependence_perm.time_series <- function(x, sets = NULL, n_iter = 1, freqs = seq(0.001, 0.5, by = 0.0005), intercept = TRUE, mc = 10e5) {
-  if (nlevels(x$variate) < 2) {
-    stop("time_series input must contain more than one variate.")
-  }
-  x$variate <- factor(x$variate)
-  x <- x[order(x$variate), ]
-  n <- nlevels(x$variate)
-  # y <- as.matrix(do.call(rbind, x))
-  x_rows <- table(x$variate) # unlist(lapply(x, nrow))
-  idx <- c(0, cumsum(x_rows)[1:(n-1)]) 
-
-  # if sets is null; first set is pooled, second separate
-  if ( is.null(sets) ) {
-    pld <- rep(0, n)
-    tog <- 0:(n-1)
-    sets0 <- matrix(c(pld, tog), nrow = 2, byrow = TRUE)
-  } else {
-    lev <- levels(x$variate)
-    for (i in 1:n) {
-      sets1 <- unlist(sets)
-      sets1[sets1 == lev[i]] <- i
-      sets <- utils::relist(sets1, sets)
-    }
-    sets1 <- unlist(sets)
-    sets1 <- as.numeric(sets1)
-    sets <- utils::relist(sets1, sets)
-    sets0 <- partition_list_to_matrix_arma(sets)
-  }
-  
-  if (isTRUE(intercept)) {
-      intrcpt <- 1
-  } else if (isFALSE(intercept)) {
-      intrcpt <- 0
-  } else (
-    stop('intercept must be TRUE or FALSE')
-  )
-
-  # add 1 for R indexing
-  out <- LSSA_LFI_dependence_perm_arma(as.matrix(x[,1:2]), idx, x_rows, sets0, n_iter, freqs, intrcpt, mc) + 1
-  
-  return(out)
-}
-
-
-
 #' Trim to Epoch
 #'
 #' For a data frame in which the first column contains a time index and the second colum observations, trim the data frame to include observations only with a given epoch (time period).
@@ -397,12 +329,12 @@ LSSA_LFI_model.time_series <- function(x, t_ = NULL, n_iter = 1, freqs = seq(0.0
 #' , on the basis of the inclusion of a third "attendant" variate. The pair of series to be evaluated must be given, with the third attendant variate is selected from all remaining variates in the time series. The input must include at least three times series.
 #' 
 #' @param x A \code{\link[arkhaia]{time_series}} object with at least three variates.
-#' @param dep The dependent variates to evaluate in the \code{x}, given levels in \code{x$variate}.
+#' @param dep A vector of the dependent variates to evaluate in \code{x}, given levels in \code{x$variate}.
 #' @param n_iter The number of iterations to run. Default is 1.
 #' @param freqs A vector of frequencies to evaluate. By default a grid from 0.001 to 0.5 is tested at an interval of 0.005.
 #' @param intercept Whether to include the intercept in the least squares spectral analysis via lowest frequency iteration (LSSA-LFI). Default is \code{TRUE}.
 #' @param method The method of validation to be used to produce a probability density (according to a Beta distribution) of whether the variates in \code{dep} are linearlly dependent. Options are:
-#' #' \itemize{
+#' \itemize{
 #'  \item \code{resampling} Resamples random observations from the LSSA-LFI model selected for the dependent variates on each iteration, and evaluates whether a LSSA-LFI model of linear dependence with number of terms \eqn{k > 0} is chosen again. Variance of the resamples is set with \code{sigma2}.
 #'  \item \code{permutation} Uses Monte Carlo permutation of observations among the dependent variates. On each iteration, observations between the dependent variates are shuffled, and evaluates whether a LSSA-LFI model of linear dependence with number of terms \eqn{k > 0} is chosen again.
 #'  \item \code{attendant} Requires the inclusion of additional variates beyond those in \code{dep}. Linear dependence is then re-evaluated including each additional variate as an "attendant" variate.
@@ -411,36 +343,38 @@ LSSA_LFI_model.time_series <- function(x, t_ = NULL, n_iter = 1, freqs = seq(0.0
 #' @param mc The number of Monte Carlo samples to draw if using \code{resampling} or \code{permutation}. Default is \code{10e4}.
 #' @param prob The prior probability used in the output \insertCite{haldane_note_1932,jeffreys_theory_1961}{arkhaia}. Default is \code{"haldane"}, returning a probability of \eqn{k/(n-2)}, where \eqn{k} are the number of times the pair is validated as dependent, and \eqn{n} is the total number of variates in the input. If \code{"jeffreys"} is used, the Jeffreys prior is used in a Beta distribution, returning \eqn{\alpha = k + 0.5, \beta = n - k - 1.5}, with a mean probability of \eqn{\alpha/(\alpha + \beta)}. The option \code{"laplace"} uses a flat prior, returning \eqn{\alpha = k + 1, \beta = n - k - 1}. Note that the mean of the Beta distribution is not necessarily the most probable outcome.
 #'
-#' @returns The parameters of a Beta distribution giving the probability of linear dependence between two time series, in which 1 indicates linear dependence (in terms of a LSSA-LFI model) and 0 indicates independence.
+#' @returns A list containing:
+#' \itemize{
+#'  \item \code{mean} The expected value of the probability that there is linear dependence between two time series, in which 1 indicates linear dependence (in terms of a LSSA-LFI model) and 0 indicates independence, for all variates in \code{dep}
+#'  \item \code{coefs} The coefficients of a probability distribution. If \code{prob} is \code{"haldane"}, the terms are \code{k} and \code{n} (since a Beta distribution with a zero is undefined). If \code{prob} is either \code{"jeffreys"} or \code{"laplace"}, the parameters of a Beta distribution are given as \code{alpha} and \code{beta}.
+#' }
 #' 
 #' @references
 #'   \insertAllCited{}
 #' 
 #' @export
-LSSA_LFI_validated <- function(x, dep = NULL, n_iter = 1, freqs = seq(0.001, 0.5, by = 0.0005), intercept = TRUE, sigma2 = NULL, mc = 10e4, prob = "haldane") {
+LSSA_LFI_validated <- function(x, dep = NULL, n_iter = 1, freqs = seq(0.001, 0.5, by = 0.0005), intercept = TRUE, method = "resampling", sigma2 = NULL, mc = 10e4, prob = "haldane") {
     UseMethod("LSSA_LFI_validated")
 }
 
 #' @rdname LSSA_LFI_validated
 #' @export
-LSSA_LFI_validated.time_series <- function(x, dep = NULL, n_iter = 1, freqs = seq(0.001, 0.5, by = 0.0005), intercept = TRUE, sigma2 = NULL, mc = 10e4, prob = "haldane") {
-  if 
+LSSA_LFI_validated.time_series <- function(x, dep = NULL, n_iter = 1, freqs = seq(0.001, 0.5, by = 0.0005), intercept = TRUE, method = "resampling", sigma2 = NULL, mc = 10e4, prob = "haldane") {
+
   x$variate <- factor(x$variate)
   x <- x[order(x$variate), ]
-  if (nlevels(x$variate) < 3) {
-    stop("must have at least three time series in x.")
-  }
-  if (is.null(pair)) {
+
+  if (is.null(dep)) {
     stop("must supply the set of dependent variates in x to validate.")
   }
-  if (!is.character(pair)) {
-    stop("invalid input type for pair.")
+  if (!is.character(dep)) {
+    stop("invalid input type for dep.")
   }
   # if (length(pair) != 2) {
   #   stop("pair must contain two elements")
   # }
   if (NA %in% match(dep, levels(x$variate))) {
-    stop("element in dep not in variate")
+    stop("dep contains element(s) not in time_series input")
   }
   if (!(prob %in% c("haldane", "jeffreys", "laplace"))) {
     stop('prob must be "haldane", "jeffreys", or "laplace"')
@@ -454,123 +388,127 @@ LSSA_LFI_validated.time_series <- function(x, dep = NULL, n_iter = 1, freqs = se
     stop('intercept must be TRUE or FALSE')
   )
 
+  x_rep <- x[x$variate %in% dep, ]
+  x_rep$variate <- factor(x_rep$variate)
+
+  chk <- LSSA_LFI_dependence(x_rep, n_iter = n_iter, freqs = freqs, intercept = intercept)
+  if (chk != 1) {
+    stop("dependent LSSA-LFI model not best fit for variates in dep ")
+  }
+
+  ##########################################################################################
+
   if (method == "resampling") {
+    if (length(dep) == 2) {
+      sets0 <- matrix(c(0,0,0,1), nrow = 2, ncol = 2, byrow = TRUE)
+    } else if (length(dep) == 3) {
+      sets0 <- matrix(c(0,0,0,
+                        0,0,1,
+                        0,1,0,
+                        0,1,1,
+                        0,1,2), ncol = 3, byrow = TRUE)
+    } else {
+      stop('dep may only contain 2 or 3 variates')
+    }
+    
+    n <- nlevels(x_rep$variate)
+    x_rows <- table(x_rep$variate)
+    idx <- c(0, cumsum(x_rows)[1:(n-1)]) 
+    if (length(x_rows) == 1) {
+      idx <- idx[1]
+    }
+
+    if (TRUE %in% c(x_rows < 4)) {
+      stop("must have more than four observations for each variate.")
+    }
+
+    mod0 <- LSSA_LFI(x_rep, n_iter = n_iter, freqs = freqs, intercept = intercept, AIC = TRUE, quiet = TRUE)
+    mod <- LSSA_LFI_model(x_rep, t_ = x_rep[,1], n_iter = nrow(mod0$coefs), freqs = freqs, intercept = intercept)
+
     if (is.null(sigma2)) {
-      sigma <- -1
+      sigma <- sqrt(mod0$rss[length(mod0$rss)]/nrow(x_rep))
     } else if (!(is.numeric(sigma2))) {
       stop('sigma2 must be numeric.')
     } else {
       sigma <- sqrt(sigma2)
     }
-    x <- x[order(x$variate), ]
-    x$variate <- factor(x$variate)
-    n <- nlevels(x$variate)
-    x_rows <- table(x$variate)
-    idx <- c(0, cumsum(x_rows)[1:(n-1)]) 
-    if (length(x_rows) == 1) {
-      idx <- idx[1]
-    }
-    if (isTRUE(intercept)) {
-      intrcpt <- 1
-    } else if (isFALSE(intercept)) {
-      intrcpt <- 0
-    } else {
-      stop('intercept must be TRUE or FALSE')
-    }
 
-    # # if sets is null; first set is pooled, second separate
-    # if ( is.null(sets) ) {
-    #   pld <- rep(0, n)
-    #   tog <- 0:(n-1)
-    #   sets0 <- matrix(c(pld, tog), nrow = 2, byrow = TRUE)
-    # } else {
-    #   lev <- levels(x$variate)
-    #   for (i in 1:n) {
-    #     sets1 <- unlist(sets)
-    #     sets1[sets1 == lev[i]] <- i
-    #     sets <- utils::relist(sets1, sets)
-    #   }
-    #   sets1 <- unlist(sets)
-    #   sets1 <- as.numeric(sets1)
-    #   sets <- utils::relist(sets1, sets)
-    #   sets0 <- partition_list_to_matrix_arma(sets)
-    # }
+    eps <- stats::rnorm(mc*nrow(x_rep), 0, sigma)
+    x_mod0 <- matrix(mod[,2], nrow = nrow(x_rep), ncol = mc) + eps
 
-    x_rep <- x #repartition(x, sets[[test]])
+    out_mc <- LSSA_LFI_error_arma(as.matrix(x_rep[,1:2]), x_mod0, idx, sets0, x_rows, n_iter, freqs, intrcpt, mc)
+    res <- as.numeric(out_mc == 0)
 
-    comp <- LSSA_LFI_comp(x_rep, freqs = freqs, intercept = intercept)
-
-    lev <- levels(x_rep$variate)
-    n_lev <- nlevels(x_rep$variate)
-
-    x_mod <- x_rep
-    eps <- matrix(NA, nrow = nrow(x_rep), ncol = mc)
-
-    for (i in 1:n_lev) {
-      x_tmp <- x_rep[x_rep$variate == lev[i],]
-      # x_tmp$variate <- factor(x_tmp$variate)
-
-      mod <- LSSA_LFI_model(x_tmp, t_ = x_tmp[,1], n_iter = comp$k[i], freqs = freqs, intercept = intercept)
-
-      x_mod[x_rep$variate == lev[i],]$x <- mod$x
-      eps[x_rep$variate == lev[i],] <- stats::rnorm(mc* nrow(x_tmp), 0, sqrt(comp$rss[i]/nrow(x_tmp)))
-    }
-    plot(x_mod)
-    x_mod0 <- matrix(x_mod[,2], nrow = nrow(x_mod), ncol = mc)
-    x_mod0 <- x_mod0 + eps
-
-    # out <- LSSA_LFI_error_arma(as.matrix(x[,1:2]), idx, sets0, x_rows, n_iter, freqs, intrcpt, sigma, mc)
-
-    out_mc <- numeric(mc)
-
-    for (i in 1:mc) {
-      x_mod$x <- x_mod0[,i]
-      out_mc[i] <- LSSA_LFI_dependence(x_mod, sets, n_iter = n_iter, freqs = freqs, intercept = intercept)
+    if (prob == "jeffreys") {
+      alpha <- sum(res) + 0.5
+      beta <- mc - sum(res) + 0.5
+      coefs <- c(alpha, beta)
+      names(coefs) <- c("alpha", "beta")
+      out <- list(mean = alpha/(alpha + beta), coefs = coefs)
+    } else if (prob == "haldane") {
+      k <- sum(res)
+      coefs <- c(k, mc)
+      names(coefs) <- c("k", "n")
+      out <- list(mean = k/mc, coefs = coefs)
+    } else if (prob == "laplace") {
+      alpha <- sum(res) + 1
+      beta <- mc - sum(res) + 1
+      coefs <- c(alpha, beta)
+      names(coefs) <- c("alpha", "beta")
+      out <- list(mean = alpha/(alpha + beta), coefs = coefs)
     }
 
-    out <- out_mc
-
+  ##########################################################################################
   } else if (method == "permutation") {
 
-    x$variate <- factor(x$variate)
-    x <- x[order(x$variate), ]
-    n <- nlevels(x$variate)
+    n <- nlevels(x_rep$variate)
     # y <- as.matrix(do.call(rbind, x))
-    x_rows <- table(x$variate) # unlist(lapply(x, nrow))
+    x_rows <- table(x_rep$variate) # unlist(lapply(x, nrow))
     idx <- c(0, cumsum(x_rows)[1:(n-1)]) 
 
-    # if sets is null; first set is pooled, second separate
-    if ( is.null(sets) ) {
-      pld <- rep(0, n)
-      tog <- 0:(n-1)
-      sets0 <- matrix(c(pld, tog), nrow = 2, byrow = TRUE)
-    } else {
-      lev <- levels(x$variate)
-      for (i in 1:n) {
-        sets1 <- unlist(sets)
-        sets1[sets1 == lev[i]] <- i
-        sets <- utils::relist(sets1, sets)
-      }
-      sets1 <- unlist(sets)
-      sets1 <- as.numeric(sets1)
-      sets <- utils::relist(sets1, sets)
-      sets0 <- partition_list_to_matrix_arma(sets)
+    if (TRUE %in% c(x_rows < 4)) {
+      stop("must have more than four observations for each variate.")
     }
-    
-    if (isTRUE(intercept)) {
-        intrcpt <- 1
-    } else if (isFALSE(intercept)) {
-        intrcpt <- 0
-    } else (
-      stop('intercept must be TRUE or FALSE')
-    )
+
+    if (length(dep) == 2) {
+      sets0 <- matrix(c(0,0,0,1), nrow = 2, ncol = 2, byrow = TRUE)
+    # } else if (length(dep) == 3) {
+    #   sets0 <- matrix(c(0,0,0,
+    #                     0,0,1,
+    #                     0,1,0,
+    #                     0,1,1,
+    #                     0,1,2), ncol = 3, byrow = TRUE)
+    } else {
+      stop('dep may only contain 2 variates')
+    }
 
     # add 1 for R indexing
-    out <- LSSA_LFI_dependence_perm_arma(as.matrix(x[,1:2]), idx, x_rows, sets0, n_iter, freqs, intrcpt, mc) + 1
+    out_mc <- LSSA_LFI_dependence_perm_arma(as.matrix(x[,1:2]), idx, x_rows, sets0, n_iter, freqs, intrcpt, mc) + 1
+
+    res <- as.numeric(out_mc == 1)
+
+    if (prob == "jeffreys") {
+      alpha <- sum(res) + 0.5
+      beta <- mc - sum(res) + 0.5
+      coefs <- c(alpha, beta)
+      names(coefs) <- c("alpha", "beta")
+      out <- list(mean = alpha/(alpha + beta), coefs = coefs)
+    } else if (prob == "haldane") {
+      k <- sum(res)
+      coefs <- c(k, mc)
+      names(coefs) <- c("k", "n")
+      out <- list(mean = k/mc, coefs = coefs)
+    } else if (prob == "laplace") {
+      alpha <- sum(res) + 1
+      beta <- mc - sum(res) + 1
+      coefs <- c(alpha, beta)
+      names(coefs) <- c("alpha", "beta")
+      out <- list(mean = alpha/(alpha + beta), coefs = coefs)
+    }
     
   } else if (method == "attendant") {
 
-    base <- x[x$variate %in% pair,]
+    base <- x[x$variate %in% dep,]
     base$variate <- as.numeric(factor(base$variate))
     lev <- levels(x$variate)
 
@@ -578,11 +516,15 @@ LSSA_LFI_validated.time_series <- function(x, dep = NULL, n_iter = 1, freqs = se
     attend <- lev[-idx_p]
     res <- numeric(length(attend))
 
-    partition <-  matrix(c(0,0,0,
-                          0,0,1,
-                          0,1,0,
-                          0,1,1,
-                          0,1,2), ncol = 3, byrow = TRUE)
+    if (length(dep) == 2) {
+      partition <-  matrix(c(0,0,0,
+                            0,0,1,
+                            0,1,0,
+                            0,1,1,
+                            0,1,2), ncol = 3, byrow = TRUE)
+    } else {
+      stop('dep may only contain 2 variates')
+    }
 
     for (i in 1:length(attend)) {
       y0 <- x[x$variate == attend[i], ]
@@ -598,7 +540,7 @@ LSSA_LFI_validated.time_series <- function(x, dep = NULL, n_iter = 1, freqs = se
     }
     if (prob == "jeffreys") {
       alpha <- sum(res) + 0.5
-      beta <- length(attend) - alpha + 0.5
+      beta <- length(attend) - sum(res) + 0.5
       coefs <- c(alpha, beta)
       names(coefs) <- c("alpha", "beta")
       out <- list(mean = alpha/(alpha + beta), coefs = coefs)
@@ -609,7 +551,7 @@ LSSA_LFI_validated.time_series <- function(x, dep = NULL, n_iter = 1, freqs = se
       out <- list(mean = k/length(attend), coefs = coefs)
     } else if (prob == "laplace") {
       alpha <- sum(res) + 1
-      beta <- length(attend) - alpha + 1
+      beta <- length(attend) - sum(res) + 1
       coefs <- c(alpha, beta)
       names(coefs) <- c("alpha", "beta")
       out <- list(mean = alpha/(alpha + beta), coefs = coefs)
@@ -1058,7 +1000,6 @@ DTE.time_series <- function(x, events, gamma = c(-10,10), lambda = c(0,5), inter
   return(out)
 }
 
-
 #' @export 
 print.DTE <- function(x, ...) {
   cat("Decaying Trend-after-Event Regression: \n")
@@ -1417,114 +1358,6 @@ standardize_epoch.time_series <- function(x, breaks = NULL, start = TRUE) {
   out <- data.frame(t = x$t, z = z, variate = x$variate)
   class(out) <- c("time_series", "data.frame")
   return(out)
-}
-
-
-
-#' Linear Dependence via LSSA-LFI Model Selection: Resampling Error
-#'
-#' For a \code{\link[arkhaia]{time_series}} with multiple variates, will evaluate the probability of error when resampling from the best-fitting LSSA-LFI model selected, provided a single partition of sets of variates to test (such as the results from \code{\link[arkhaia]{LSSA_LFI_dependence}}) and all candidate partitions. The probability of an error is estimated by resampling observations at given time indices from the best-fitting LSSA-LFI model. Resamples are drawn according to a normal distribution.
-#' 
-#' @param x A \code{\link[arkhaia]{time_series}} object with more than one variate.
-#' @param sets Candidate partitions of variates to evaluate; must be a \code{list} of \code{lists} containing the indices of the levels  in \code{x$variate}. If left \code{NULL}, two sets are evaluated: all series pooled together \code{[1]} and all series kept separate \code{[2]}.
-#' @param test The index of the partition in \code{sets} to be tested. If \code{NULL}, then the case of dependence among all variates is tested against independence. 
-#' @param n_iter The number of iterations to run for the least squares spectral analysis via lowest frequency iteration (LSSA-LFI). Default is 1.
-#' @param freqs A vector of frequencies to evaluate. By default a grid from 0.001 to 0.5 is tested at an interval of 0.005.
-#' @param intercept Whether to include the intercept in the least squares spectral analysis via lowest frequency iteration (LSSA-LFI). Default is \code{TRUE}.
-#' @param sigma2 The variance of normal distribution used in resampling. If \code{NULL} (the default), variance is set via the residual sum of squares yielded from the best-fitting LSSA-LFI model.
-#' @param mc Number of resamples to take. Default is \code{10^5}.
-#' @returns The ...
-#'  
-#' @references
-#'   \insertAllCited{}
-#'
-#' @importFrom Rdpack reprompt
-#' @export
-LSSA_LFI_dependence_error <- function(x, sets = NULL, test = NULL, n_iter = 1, freqs = seq(0.001, 0.5, by = 0.0005), intercept = TRUE, sigma2 = NULL, mc = 10e5) {
-    UseMethod("LSSA_LFI_dependence_error")
-}
-
-#' @rdname LSSA_LFI_dependence_error
-#' @export
-LSSA_LFI_dependence_error.time_series <- function(x, sets = NULL, test = NULL, n_iter = 1, freqs = seq(0.001, 0.5, by = 0.0005), intercept = TRUE, sigma2 = NULL, mc = 10e5) {
-  if (is.null(sigma2)) {
-    sigma <- -1
-  } else if (!(is.numeric(sigma2))) {
-    stop('sigma2 must be numeric.')
-  } else {
-    sigma <- sqrt(sigma2)
-  }
-  if (nlevels(x$variate) < 2) {
-    stop("time_series input must contain more than one variate.")
-  }
-  x <- x[order(x$variate), ]
-  x$variate <- factor(x$variate)
-  n <- nlevels(x$variate)
-  x_rows <- table(x$variate)
-  idx <- c(0, cumsum(x_rows)[1:(n-1)]) 
-  if (length(x_rows) == 1) {
-    idx <- idx[1]
-  }
-  if (isTRUE(intercept)) {
-    intrcpt <- 1
-  } else if (isFALSE(intercept)) {
-    intrcpt <- 0
-  } else {
-    stop('intercept must be TRUE or FALSE')
-  }
-
-  # # if sets is null; first set is pooled, second separate
-  # if ( is.null(sets) ) {
-  #   pld <- rep(0, n)
-  #   tog <- 0:(n-1)
-  #   sets0 <- matrix(c(pld, tog), nrow = 2, byrow = TRUE)
-  # } else {
-  #   lev <- levels(x$variate)
-  #   for (i in 1:n) {
-  #     sets1 <- unlist(sets)
-  #     sets1[sets1 == lev[i]] <- i
-  #     sets <- utils::relist(sets1, sets)
-  #   }
-  #   sets1 <- unlist(sets)
-  #   sets1 <- as.numeric(sets1)
-  #   sets <- utils::relist(sets1, sets)
-  #   sets0 <- partition_list_to_matrix_arma(sets)
-  # }
-
-  x_rep <- x #repartition(x, sets[[test]])
-
-  comp <- LSSA_LFI_comp(x_rep, freqs = freqs, intercept = intercept)
-
-  lev <- levels(x_rep$variate)
-  n_lev <- nlevels(x_rep$variate)
-
-  x_mod <- x_rep
-  eps <- matrix(NA, nrow = nrow(x_rep), ncol = mc)
-  print(lev)
-
-  for (i in 1:n_lev) {
-    x_tmp <- x_rep[x_rep$variate == lev[i],]
-    # x_tmp$variate <- factor(x_tmp$variate)
-
-    mod <- LSSA_LFI_model(x_tmp, t_ = x_tmp[,1], n_iter = comp$k[i], freqs = freqs, intercept = intercept)
-
-    x_mod[x_rep$variate == lev[i],]$x <- mod$x
-    eps[x_rep$variate == lev[i],] <- stats::rnorm(mc* nrow(x_tmp), 0, sqrt(comp$rss[i]/nrow(x_tmp)))
-  }
-  plot(x_mod)
-  x_mod0 <- matrix(x_mod[,2], nrow = nrow(x_mod), ncol = mc)
-  x_mod0 <- x_mod0 + eps
-
-  # out <- LSSA_LFI_error_arma(as.matrix(x[,1:2]), idx, sets0, x_rows, n_iter, freqs, intrcpt, sigma, mc)
-
-  out_mc <- numeric(mc)
-
-  for (i in 1:mc) {
-    x_mod$x <- x_mod0[,i]
-    out_mc[i] <- LSSA_LFI_dependence(x_mod, sets, n_iter = n_iter, freqs = freqs, intercept = intercept)
-  }
-
-  return(out_mc)
 }
 
 

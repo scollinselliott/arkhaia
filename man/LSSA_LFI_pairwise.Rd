@@ -3,7 +3,7 @@
 \name{LSSA_LFI_pairwise}
 \alias{LSSA_LFI_pairwise}
 \alias{LSSA_LFI_pairwise.time_series}
-\title{Pairwise Selection of Linearly Dependent LSSA-LFI Models}
+\title{Pairwise Validation Selection of Linearly Dependent LSSA-LFI Models}
 \usage{
 LSSA_LFI_pairwise(
   x,

@@ -145,6 +145,25 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// LSSA_LFI_error_arma
+arma::mat LSSA_LFI_error_arma(arma::mat& x, arma::mat& x_eps, arma::vec& start_idx, arma::mat& sets, arma::vec& x_rows, int n_iter, const arma::colvec& freq, int intercept, int mc);
+RcppExport SEXP _arkhaia_LSSA_LFI_error_arma(SEXP xSEXP, SEXP x_epsSEXP, SEXP start_idxSEXP, SEXP setsSEXP, SEXP x_rowsSEXP, SEXP n_iterSEXP, SEXP freqSEXP, SEXP interceptSEXP, SEXP mcSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< arma::mat& >::type x(xSEXP);
+    Rcpp::traits::input_parameter< arma::mat& >::type x_eps(x_epsSEXP);
+    Rcpp::traits::input_parameter< arma::vec& >::type start_idx(start_idxSEXP);
+    Rcpp::traits::input_parameter< arma::mat& >::type sets(setsSEXP);
+    Rcpp::traits::input_parameter< arma::vec& >::type x_rows(x_rowsSEXP);
+    Rcpp::traits::input_parameter< int >::type n_iter(n_iterSEXP);
+    Rcpp::traits::input_parameter< const arma::colvec& >::type freq(freqSEXP);
+    Rcpp::traits::input_parameter< int >::type intercept(interceptSEXP);
+    Rcpp::traits::input_parameter< int >::type mc(mcSEXP);
+    rcpp_result_gen = Rcpp::wrap(LSSA_LFI_error_arma(x, x_eps, start_idx, sets, x_rows, n_iter, freq, intercept, mc));
+    return rcpp_result_gen;
+END_RCPP
+}
 // dtem_arma
 arma::mat dtem_arma(const arma::mat& x, arma::vec& events, arma::vec& gammas, arma::vec& lambdas, arma::vec& weights);
 RcppExport SEXP _arkhaia_dtem_arma(SEXP xSEXP, SEXP eventsSEXP, SEXP gammasSEXP, SEXP lambdasSEXP, SEXP weightsSEXP) {
@@ -565,6 +584,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_arkhaia_LSSA_LFI_dependence_arma2", (DL_FUNC) &_arkhaia_LSSA_LFI_dependence_arma2, 7},
     {"_arkhaia_LSSA_LFI_dependence_perm_arma", (DL_FUNC) &_arkhaia_LSSA_LFI_dependence_perm_arma, 8},
     {"_arkhaia_LSSA_LFI_multi_arma", (DL_FUNC) &_arkhaia_LSSA_LFI_multi_arma, 6},
+    {"_arkhaia_LSSA_LFI_error_arma", (DL_FUNC) &_arkhaia_LSSA_LFI_error_arma, 9},
     {"_arkhaia_dtem_arma", (DL_FUNC) &_arkhaia_dtem_arma, 5},
     {"_arkhaia_dtem_model_arma", (DL_FUNC) &_arkhaia_dtem_model_arma, 5},
     {"_arkhaia_dtem_intrcpt_arma", (DL_FUNC) &_arkhaia_dtem_intrcpt_arma, 6},
