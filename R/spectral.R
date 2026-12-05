@@ -324,9 +324,7 @@ LSSA_LFI_model.time_series <- function(x, t_ = NULL, n_iter = 1, freqs = seq(0.0
 
 #' Linear Dependence via LSSA-LFI Model Selection: Validation
 #'
-#' Probability of linear dependence between two groups of time series observations using a LSSA-LFI model selection (see \code{\link[arkhaia]{LSSA_LFI_dependence}}) established by a validation procedure. 
-#' 
-#' , on the basis of the inclusion of a third "attendant" variate. The pair of series to be evaluated must be given, with the third attendant variate is selected from all remaining variates in the time series. The input must include at least three times series.
+#' Estimates the probability of linear dependence between two groups of time series observations using a LSSA-LFI model selection (see \code{\link[arkhaia]{LSSA_LFI_dependence}}), established by a validation procedure. Three validation procedures are covered for variates whose model selection indicates dependence: (1) resampling from the best-fitting LSSA-LFI model; (2) permutation of observations between dependent variates; and (3) where there are additional variates beyond the dependent group, evaluating whether the inclusion of each additional variate as an "attendant" variate causes a change in the model selection. 
 #' 
 #' @param x A \code{\link[arkhaia]{time_series}} object with at least three variates.
 #' @param dep A vector of the dependent variates to evaluate in \code{x}, given levels in \code{x$variate}.
@@ -462,8 +460,7 @@ LSSA_LFI_validated.time_series <- function(x, dep = NULL, n_iter = 1, freqs = se
   } else if (method == "permutation") {
 
     n <- nlevels(x_rep$variate)
-    # y <- as.matrix(do.call(rbind, x))
-    x_rows <- table(x_rep$variate) # unlist(lapply(x, nrow))
+    x_rows <- table(x_rep$variate)
     idx <- c(0, cumsum(x_rows)[1:(n-1)]) 
 
     if (TRUE %in% c(x_rows < 4)) {

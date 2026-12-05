@@ -61,10 +61,7 @@ A list containing:
 }
 }
 \description{
-Probability of linear dependence between two groups of time series observations using a LSSA-LFI model selection (see \code{\link[arkhaia]{LSSA_LFI_dependence}}) established by a validation procedure.
-}
-\details{
-, on the basis of the inclusion of a third "attendant" variate. The pair of series to be evaluated must be given, with the third attendant variate is selected from all remaining variates in the time series. The input must include at least three times series.
+Estimates the probability of linear dependence between two groups of time series observations using a LSSA-LFI model selection (see \code{\link[arkhaia]{LSSA_LFI_dependence}}), established by a validation procedure. Three validation procedures are covered for variates whose model selection indicates dependence: (1) resampling from the best-fitting LSSA-LFI model; (2) permutation of observations between dependent variates; and (3) where there are additional variates beyond the dependent group, evaluating whether the inclusion of each additional variate as an "attendant" variate causes a change in the model selection.
 }
 \references{
 \insertAllCited{}

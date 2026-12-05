@@ -112,7 +112,6 @@ arma::vec LSSA_resid_arma(const arma::mat & dat, double freq, int intercept) {
 
 
 
-
 //' @useDynLib arkhaia
 //' @importFrom Rcpp sourceCpp
 // [[Rcpp::export]]
@@ -421,8 +420,6 @@ int LSSA_LFI_dependence_arma(arma::mat & x, arma::vec & start_idx, arma::vec & x
 
 
 
-
-
 //' @useDynLib arkhaia
 //' @importFrom Rcpp sourceCpp
 // [[Rcpp::export]]
@@ -513,7 +510,6 @@ int LSSA_LFI_dependence_arma2(arma::mat & x, arma::vec & start_idx, arma::vec & 
 
 
 
-
 //' @useDynLib arkhaia
 //' @importFrom Rcpp sourceCpp
 // [[Rcpp::export]]
@@ -589,35 +585,10 @@ arma::mat LSSA_LFI_multi_arma(arma::mat & x, arma::vec & start_idx, arma::vec & 
 //' @importFrom Rcpp sourceCpp
 // [[Rcpp::export]]
 arma::mat LSSA_LFI_error_arma(arma::mat & x, arma::mat & x_eps, arma::vec & start_idx, arma::mat & sets, arma::vec & x_rows, int n_iter, const arma::colvec & freq, int intercept, int mc) {
-  // arma::vec x0 = x.col(0);
-  // Rcpp::Rcout << "output : " << x << "\n";
-
-  // arma::mat mod = LSSA_LFI_model_arma(x, x0, n_iter, freq, intercept);
-  // Rcpp::Rcout << "output : " << mod << "\n";
-
-  // double nr = x.n_rows;
-
   Rcpp::NumericVector n_mod (mc);
-
-//   Rcpp::NumericVector var0 (1);
-//  arma::vec epsilon(x.n_rows);
-  
-//   if (sd < 0) {
-//     arma::mat fit = LSSA_LFI_multi_arma(x, start_idx, x_rows, n_iter, freq, intercept);
-//     arma::vec aic0 = fit.col(2);
-//     Rcpp::NumericVector aic(nr);
-//     aic = aic0;
-//     int fit_idx = Rcpp::which_min(aic);
-//     double rss = fit(fit_idx , 1);
-//     var0[0] = rss/nr;
-//     var0 = Rcpp::sqrt(var0);
-//     sd = var0[0];
-//   }
-
   arma::mat xm = x;
 
   for (int i = 0; i < mc; i++) {
-    //epsilon = Rcpp::rnorm(nr, 0, sd); 
     xm.col(1) = x_eps.col(i);
     n_mod[i] = LSSA_LFI_dependence_arma(xm, start_idx, x_rows, sets, n_iter, freq, intercept);
   }
