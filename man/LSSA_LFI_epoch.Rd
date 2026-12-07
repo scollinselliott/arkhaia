@@ -3,11 +3,11 @@
 \name{LSSA_LFI_epoch}
 \alias{LSSA_LFI_epoch}
 \alias{LSSA_LFI_epoch.time_series}
-\title{Period-Variable Pairwise Selection of Linearly Dependent LSSA-LFI Models}
+\title{Period-Variable Linear Dependence via LSSA-LFI Model Selection: Validation}
 \usage{
 LSSA_LFI_epoch(
   x,
-  pair = NULL,
+  dep = NULL,
   n_iter = 1,
   freqs = seq(0.001, 0.5, by = 5e-04),
   intercept = TRUE,
@@ -15,12 +15,16 @@ LSSA_LFI_epoch(
   h_range = NULL,
   t_grid = 1,
   h_grid = 1,
-  prob = "haldane"
+  method = "attendant",
+  sigma2 = NULL,
+  mc = 1e+05,
+  prob = "haldane",
+  quiet = FALSE
 )
 
 \method{LSSA_LFI_epoch}{time_series}(
   x,
-  pair = NULL,
+  dep = NULL,
   n_iter = 1,
   freqs = seq(0.001, 0.5, by = 5e-04),
   intercept = TRUE,
@@ -28,13 +32,17 @@ LSSA_LFI_epoch(
   h_range = NULL,
   t_grid = 1,
   h_grid = 1,
-  prob = "haldane"
+  method = "attendant",
+  sigma2 = NULL,
+  mc = 1e+05,
+  prob = "haldane",
+  quiet = FALSE
 )
 }
 \arguments{
 \item{x}{A \code{\link[arkhaia]{time_series}} object with at least three variates.}
 
-\item{pair}{The pair of series to evaluate in the \code{x}, given levels in \code{x$variate}.}
+\item{dep}{A vector of the dependent variates to evaluate in \code{x}, given levels in \code{x$variate}.}
 
 \item{n_iter}{The number of iterations to run. Default is 1.}
 
@@ -50,11 +58,19 @@ LSSA_LFI_epoch(
 
 \item{h_grid}{The length of interval along which to sample \eqn{h}. Default is 1.}
 
-\item{prob}{The form of probability used in the output. Default is \code{"haldane"}; other options are \code{"jeffreys"}, \code{"laplace"}. See \code{\link[arkhaia]{LSSA_LFI_validated}}.}
+\item{method}{The method of validation to be used: \code{resampling}, \code{permutation}, or \code{attendant}. See \code{\link[arkhaia]{LSSA_LFI_validated}}.}
+
+\item{sigma2}{The variance of normal distribution used when the method is resampling. If \code{NULL} (the default), variance is set according to the mean squared error yielded from the best-fitting LSSA-LFI model.}
+
+\item{mc}{The number of Monte Carlo samples to draw if using \code{resampling} or \code{permutation}. Default is \code{10e4}.}
+
+\item{prob}{The form of probability used in the output. Default is \code{"haldane"}, which yields terms for a binomial model; other options are \code{"jeffreys"}, \code{"laplace"}, which yield terms for a beta model. See \code{\link[arkhaia]{LSSA_LFI_validated}} for more information.}
+
+\item{quiet}{Whether to suppress warning messages. Default is \code{FALSE}.}
 }
 \value{
 A matrix giving the probability of linear dependence, predicated upon time \eqn{t} and window length \eqn{h}.
 }
 \description{
-Evaluate pairwise linear dependence between two time series using a LSSA-LFI valdiated model selection (see \code{\link[arkhaia]{LSSA_LFI_validated}}), with variable length time period.
+Evaluate pairwise linear dependence between two time series using a LSSA-LFI valdiated model selection (see \code{\link[arkhaia]{LSSA_LFI_validated}}), with variable-length time periods. That is, the probability of linear dependence between variates is computed within a specified set of intervals \eqn{[t, t+h)}, returning a matrices of coefficients according to a binomial or beta distribution (depending on the form of the probability specified). At least three observations must be present within a given interval for an LSSA-LFI model to be validated. Validation by resampling or permutation requires that a model of linear dependence is the best fit, and thus if the data in an interval are fit best by a model where the variates are independent, then a probability of 0 is recorded for that interval. This assumption is not required for validation by including attendant variates. But, if in any interval an intercept-only model fits best (i.e., it is not possible to determine whether there is or is not a moving equilibrium), \code{NA} is registered.
 }

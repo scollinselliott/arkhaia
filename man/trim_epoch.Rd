@@ -3,7 +3,7 @@
 \name{trim_epoch}
 \alias{trim_epoch}
 \alias{trim_epoch.time_series}
-\title{Trim to Epoch}
+\title{Trim to Time Period}
 \usage{
 trim_epoch(x, epoch = NULL)
 
@@ -18,5 +18,5 @@ trim_epoch(x, epoch = NULL)
 A data frame containing only those observations with time indices within the epoch.
 }
 \description{
-For a data frame in which the first column contains a time index and the second colum observations, trim the data frame to include observations only with a given epoch (time period).
+For a data frame in which the first column contains a time index and the second colum observations, trim the data frame to include observations only with a given epoch (time interval) of \eqn{[t,t+h)}.
 }

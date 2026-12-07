@@ -345,85 +345,85 @@ arma::mat partition_list_to_matrix_arma(Rcpp::List x) {
 
 
 
+// //' @useDynLib arkhaia
+// //' @importFrom Rcpp sourceCpp
+// // [[Rcpp::export]]
+// int LSSA_LFI_dependence_arma_old(arma::mat & x, arma::vec & start_idx, arma::vec & x_rows, arma::mat & sets, int n_iter, const arma::colvec & freq, int intercept) {
+
+//     int n_obs = x.n_rows;
+
+//     // proceed by partitions
+//     int np = sets.n_rows;
+//     int nc = sets.n_cols;
+
+//     arma::vec aic_min (np);
+
+//     for (int P = 0; P < np; P++) {
+//         arma::rowvec A = sets.row(P);
+//         int nA = arma::max(A) + 1;
+
+//         arma::vec epsilon (n_iter); 
+//         int n_iter_max = n_iter;
+
+//         for (int Q = 0; Q < nA; Q++) {
+
+//             // nx nrow of combined data
+//             int nx = 0;
+//             for (int Q2 = 0; Q2 < nc; Q2++) {
+//                 if (A[Q2] == Q) {
+//                     nx = nx + x_rows[Q2];
+//                 }
+//             }
+//             arma::mat Y (nx,2);
+//             int k = 0;
+//             for (int Q2 = 0; Q2 < nc; Q2++) {
+//                 if (A[Q2] == Q) {
+//                     int h = start_idx[Q2];
+//                     int nh = x_rows[Q2];
+//                     for (int hi = h; hi < (h + nh - 1); hi++) {
+//                         Y(k, 0) = x(hi, 0);
+//                         Y(k, 1) = x(hi, 1);
+//                         k = k + 1;
+//                     }
+//                 }
+//             }
+
+//             arma::mat W = LSSA_LFI_arma(Y, n_iter, freq, intercept);
+
+//             arma::vec rss = W.col(4);
+//             int n_rss = rss.n_elem;
+//             for (int i = 0; i < n_rss; i++) {
+//                 epsilon[i] = epsilon[i] + rss[i];
+//             }
+
+//             if (n_rss < n_iter_max) {
+//                 n_iter_max = n_rss;
+//             }
+//         }
+
+//         arma::vec epsilon2 (n_iter_max);
+//         for (int i = 0; i < n_iter_max; i++) {
+//             epsilon2[i] = epsilon[i];
+//         }
+
+//         arma::vec n_iter_out = arma::linspace(1, n_iter_max, n_iter_max);
+//         arma::vec aic = 2 * nA * (n_iter_out * 3 + 1 + intercept) + n_obs * log(epsilon2 / n_obs) + n_obs + n_obs * log(2 * M_PI);
+
+//         aic_min[P] =  arma::min(aic);
+
+//     }
+
+//     int out = arma::index_min(aic_min);
+
+//     return out;
+// }
+
+
+
 //' @useDynLib arkhaia
 //' @importFrom Rcpp sourceCpp
 // [[Rcpp::export]]
 int LSSA_LFI_dependence_arma(arma::mat & x, arma::vec & start_idx, arma::vec & x_rows, arma::mat & sets, int n_iter, const arma::colvec & freq, int intercept) {
-
-    int n_obs = x.n_rows;
-
-    // proceed by partitions
-    int np = sets.n_rows;
-    int nc = sets.n_cols;
-
-    arma::vec aic_min (np);
-
-    for (int P = 0; P < np; P++) {
-        arma::rowvec A = sets.row(P);
-        int nA = arma::max(A) + 1;
-
-        arma::vec epsilon (n_iter); 
-        int n_iter_max = n_iter;
-
-        for (int Q = 0; Q < nA; Q++) {
-
-            // nx nrow of combined data
-            int nx = 0;
-            for (int Q2 = 0; Q2 < nc; Q2++) {
-                if (A[Q2] == Q) {
-                    nx = nx + x_rows[Q2];
-                }
-            }
-            arma::mat Y (nx,2);
-            int k = 0;
-            for (int Q2 = 0; Q2 < nc; Q2++) {
-                if (A[Q2] == Q) {
-                    int h = start_idx[Q2];
-                    int nh = x_rows[Q2];
-                    for (int hi = h; hi < (h + nh - 1); hi++) {
-                        Y(k, 0) = x(hi, 0);
-                        Y(k, 1) = x(hi, 1);
-                        k = k + 1;
-                    }
-                }
-            }
-
-            arma::mat W = LSSA_LFI_arma(Y, n_iter, freq, intercept);
-
-            arma::vec rss = W.col(4);
-            int n_rss = rss.n_elem;
-            for (int i = 0; i < n_rss; i++) {
-                epsilon[i] = epsilon[i] + rss[i];
-            }
-
-            if (n_rss < n_iter_max) {
-                n_iter_max = n_rss;
-            }
-        }
-
-        arma::vec epsilon2 (n_iter_max);
-        for (int i = 0; i < n_iter_max; i++) {
-            epsilon2[i] = epsilon[i];
-        }
-
-        arma::vec n_iter_out = arma::linspace(1, n_iter_max, n_iter_max);
-        arma::vec aic = 2 * nA * (n_iter_out * 3 + 1 + intercept) + n_obs * log(epsilon2 / n_obs) + n_obs + n_obs * log(2 * M_PI);
-
-        aic_min[P] =  arma::min(aic);
-
-    }
-
-    int out = arma::index_min(aic_min);
-
-    return out;
-}
-
-
-
-//' @useDynLib arkhaia
-//' @importFrom Rcpp sourceCpp
-// [[Rcpp::export]]
-int LSSA_LFI_dependence_arma2(arma::mat & x, arma::vec & start_idx, arma::vec & x_rows, arma::mat & sets, int n_iter, const arma::colvec & freq, int intercept) {
 
     int n_obs = x.n_rows;
 

@@ -14,7 +14,8 @@ LSSA_LFI_validated(
   method = "resampling",
   sigma2 = NULL,
   mc = 1e+05,
-  prob = "haldane"
+  prob = "haldane",
+  quiet = FALSE
 )
 
 \method{LSSA_LFI_validated}{time_series}(
@@ -26,7 +27,8 @@ LSSA_LFI_validated(
   method = "resampling",
   sigma2 = NULL,
   mc = 1e+05,
-  prob = "haldane"
+  prob = "haldane",
+  quiet = FALSE
 )
 }
 \arguments{
@@ -52,6 +54,8 @@ LSSA_LFI_validated(
 \item{mc}{The number of Monte Carlo samples to draw if using \code{resampling} or \code{permutation}. Default is \code{10e4}.}
 
 \item{prob}{The prior probability used in the output \insertCite{haldane_note_1932,jeffreys_theory_1961}{arkhaia}. Default is \code{"haldane"}, returning a probability of \eqn{k/(n-2)}, where \eqn{k} are the number of times the pair is validated as dependent, and \eqn{n} is the total number of variates in the input. If \code{"jeffreys"} is used, the Jeffreys prior is used in a Beta distribution, returning \eqn{\alpha = k + 0.5, \beta = n - k - 1.5}, with a mean probability of \eqn{\alpha/(\alpha + \beta)}. The option \code{"laplace"} uses a flat prior, returning \eqn{\alpha = k + 1, \beta = n - k - 1}. Note that the mean of the Beta distribution is not necessarily the most probable outcome.}
+
+\item{quiet}{Whether to suppress warning messages. Default is \code{FALSE}.}
 }
 \value{
 A list containing:

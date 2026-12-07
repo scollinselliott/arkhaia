@@ -94,23 +94,6 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// LSSA_LFI_dependence_arma2
-int LSSA_LFI_dependence_arma2(arma::mat& x, arma::vec& start_idx, arma::vec& x_rows, arma::mat& sets, int n_iter, const arma::colvec& freq, int intercept);
-RcppExport SEXP _arkhaia_LSSA_LFI_dependence_arma2(SEXP xSEXP, SEXP start_idxSEXP, SEXP x_rowsSEXP, SEXP setsSEXP, SEXP n_iterSEXP, SEXP freqSEXP, SEXP interceptSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< arma::mat& >::type x(xSEXP);
-    Rcpp::traits::input_parameter< arma::vec& >::type start_idx(start_idxSEXP);
-    Rcpp::traits::input_parameter< arma::vec& >::type x_rows(x_rowsSEXP);
-    Rcpp::traits::input_parameter< arma::mat& >::type sets(setsSEXP);
-    Rcpp::traits::input_parameter< int >::type n_iter(n_iterSEXP);
-    Rcpp::traits::input_parameter< const arma::colvec& >::type freq(freqSEXP);
-    Rcpp::traits::input_parameter< int >::type intercept(interceptSEXP);
-    rcpp_result_gen = Rcpp::wrap(LSSA_LFI_dependence_arma2(x, start_idx, x_rows, sets, n_iter, freq, intercept));
-    return rcpp_result_gen;
-END_RCPP
-}
 // LSSA_LFI_dependence_perm_arma
 arma::vec LSSA_LFI_dependence_perm_arma(arma::mat& x, arma::vec& start_idx, arma::vec& x_rows, arma::mat& sets, int n_iter, const arma::colvec& freq, int intercept, int mc);
 RcppExport SEXP _arkhaia_LSSA_LFI_dependence_perm_arma(SEXP xSEXP, SEXP start_idxSEXP, SEXP x_rowsSEXP, SEXP setsSEXP, SEXP n_iterSEXP, SEXP freqSEXP, SEXP interceptSEXP, SEXP mcSEXP) {
@@ -581,7 +564,6 @@ static const R_CallMethodDef CallEntries[] = {
     {"_arkhaia_LSSA_LFI_model_arma", (DL_FUNC) &_arkhaia_LSSA_LFI_model_arma, 5},
     {"_arkhaia_partition_list_to_matrix_arma", (DL_FUNC) &_arkhaia_partition_list_to_matrix_arma, 1},
     {"_arkhaia_LSSA_LFI_dependence_arma", (DL_FUNC) &_arkhaia_LSSA_LFI_dependence_arma, 7},
-    {"_arkhaia_LSSA_LFI_dependence_arma2", (DL_FUNC) &_arkhaia_LSSA_LFI_dependence_arma2, 7},
     {"_arkhaia_LSSA_LFI_dependence_perm_arma", (DL_FUNC) &_arkhaia_LSSA_LFI_dependence_perm_arma, 8},
     {"_arkhaia_LSSA_LFI_multi_arma", (DL_FUNC) &_arkhaia_LSSA_LFI_multi_arma, 6},
     {"_arkhaia_LSSA_LFI_error_arma", (DL_FUNC) &_arkhaia_LSSA_LFI_error_arma, 9},

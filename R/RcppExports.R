@@ -39,12 +39,6 @@ LSSA_LFI_dependence_arma <- function(x, start_idx, x_rows, sets, n_iter, freq, i
 
 #' @useDynLib arkhaia
 #' @importFrom Rcpp sourceCpp
-LSSA_LFI_dependence_arma2 <- function(x, start_idx, x_rows, sets, n_iter, freq, intercept) {
-    .Call('_arkhaia_LSSA_LFI_dependence_arma2', PACKAGE = 'arkhaia', x, start_idx, x_rows, sets, n_iter, freq, intercept)
-}
-
-#' @useDynLib arkhaia
-#' @importFrom Rcpp sourceCpp
 LSSA_LFI_dependence_perm_arma <- function(x, start_idx, x_rows, sets, n_iter, freq, intercept, mc) {
     .Call('_arkhaia_LSSA_LFI_dependence_perm_arma', PACKAGE = 'arkhaia', x, start_idx, x_rows, sets, n_iter, freq, intercept, mc)
 }
