@@ -36,7 +36,7 @@ Performs a simple least squares fitting to time indexed data of the form \eqn{x(
 }
 \examples{
 t_ <- runif(100, 0, 100)
-y <- 5 * sin(0.1 * t_) - 2.3 * cos(0.3 * t_ + 1)
+y <- 5 * sin(0.3 * t_) - 2.3 * cos(0.3 * t_) + 2
 dat <- time_series(t = t_, x = y)
 LSSA(dat)
 
