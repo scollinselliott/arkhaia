@@ -1,4 +1,4 @@
 inst/doc
-*.o
-*.so
+src/*.o
+src/*.so
 

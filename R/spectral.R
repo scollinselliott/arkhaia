@@ -1163,7 +1163,6 @@ print.DTE <- function(x, ...) {
 
 
 
-
 #' Decaying Trend-after-Event (DTE) Model
 #'
 #' Generates a data frame of values \eqn{x(t)} of a decaying trend-after-event model (see \code{\link[arkhaia]{DTE}}) given a range of \eqn{t}, and specified values of \eqn{\gamma, \lambda, \beta_0}. 
