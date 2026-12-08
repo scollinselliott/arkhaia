@@ -352,13 +352,13 @@ LSSA_LFI_model.time_series <- function(x, t_ = NULL, n_iter = 1, freqs = seq(0.0
 #'   \insertAllCited{}
 #' 
 #' @export
-LSSA_LFI_validated <- function(x, dep = NULL, n_iter = 1, freqs = seq(0.001, 0.5, by = 0.0005), intercept = TRUE, method = "resampling", sigma2 = NULL, mc = 10e4, prob = "haldane", quiet = FALSE) {
-    UseMethod("LSSA_LFI_validated")
+LSSA_LFI_validate <- function(x, dep = NULL, n_iter = 1, freqs = seq(0.001, 0.5, by = 0.0005), intercept = TRUE, method = "resampling", sigma2 = NULL, mc = 10e4, prob = "haldane", quiet = FALSE) {
+    UseMethod("LSSA_LFI_validate")
 }
 
-#' @rdname LSSA_LFI_validated
+#' @rdname LSSA_LFI_validate
 #' @export
-LSSA_LFI_validated.time_series <- function(x, dep = NULL, n_iter = 1, freqs = seq(0.001, 0.5, by = 0.0005), intercept = TRUE, method = "resampling", sigma2 = NULL, mc = 10e4, prob = "haldane", quiet = FALSE) {
+LSSA_LFI_validate.time_series <- function(x, dep = NULL, n_iter = 1, freqs = seq(0.001, 0.5, by = 0.0005), intercept = TRUE, method = "resampling", sigma2 = NULL, mc = 10e4, prob = "haldane", quiet = FALSE) {
 
   x$variate <- factor(x$variate)
   x <- x[order(x$variate), ]
@@ -568,11 +568,11 @@ LSSA_LFI_validated.time_series <- function(x, dep = NULL, n_iter = 1, freqs = se
     res <- numeric(length(attend))
 
     if (length(dep) == 2) {
-      sets0 <-  matrix(c(0,0,0,
-                            0,0,1,
-                            0,1,0,
-                            0,1,1,
-                            0,1,2), ncol = 3, byrow = TRUE)
+      sets0 <- matrix(c(0,0,0,
+                        0,0,1,
+                        0,1,0,
+                        0,1,1,
+                        0,1,2), ncol = 3, byrow = TRUE)
     } else if (length(dep) == 3) {
       sets0 <- matrix(c(0,0,0,0,
                         0,0,0,1,
@@ -600,6 +600,7 @@ LSSA_LFI_validated.time_series <- function(x, dep = NULL, n_iter = 1, freqs = se
       y_rows <- table(y$variate)
       idx <- c(0, cumsum(y_rows)[1:2]) 
       out_mc <- LSSA_LFI_dependence_arma(as.matrix(y[,1:2]), idx, y_rows, sets0, n_iter, freqs, intrcpt)
+
       if (out_mc %in% c(0,1)) {
         res[i] <- 1
       }
@@ -634,7 +635,7 @@ LSSA_LFI_validated.time_series <- function(x, dep = NULL, n_iter = 1, freqs = se
 
 # #' Pairwise Validation Selection of Linearly Dependent LSSA-LFI Models
 # #'
-# #' Evaluate pairwise linear dependence between observations using a LSSA-LFI validated model selection (see \code{\link[arkhaia]{LSSA_LFI_validated}}). 
+# #' Evaluate pairwise linear dependence between observations using a LSSA-LFI validated model selection (see \code{\link[arkhaia]{LSSA_LFI_validate}}). 
 # #' 
 # #' @param x A \code{\link[arkhaia]{time_series}} object with at least three variates.
 # #' @param n_iter The number of iterations to run. Default is 1.
@@ -663,7 +664,7 @@ LSSA_LFI_validated.time_series <- function(x, dep = NULL, n_iter = 1, freqs = se
 #   for (i in 1:(n_factors-1)) {
 #     for (j in (i+1):n_factors) {
 #       pair <- c(lev[i],lev[j])
-#       out <- LSSA_LFI_validated(x, pair, n_iter = n_iter, freqs = freqs, intercept = intercept, prob = "haldane")
+#       out <- LSSA_LFI_validate(x, pair, n_iter = n_iter, freqs = freqs, intercept = intercept, prob = "haldane")
 #       mat_k[i,j] <- out$coefs[1]
 #     }
 #   }
@@ -690,204 +691,209 @@ LSSA_LFI_validated.time_series <- function(x, dep = NULL, n_iter = 1, freqs = se
 
 
 
-#' Period-Variable Linear Dependence via LSSA-LFI Model Selection: Validation
-#'
-#' Evaluate pairwise linear dependence between two time series using a LSSA-LFI valdiated model selection (see \code{\link[arkhaia]{LSSA_LFI_validated}}), with variable-length time periods. That is, the probability of linear dependence between variates is computed within a specified set of intervals \eqn{[t, t+h)}, returning a matrices of coefficients according to a binomial or beta distribution (depending on the form of the probability specified). At least three observations must be present within a given interval for an LSSA-LFI model to be validated. Validation by resampling or permutation requires that a model of linear dependence is the best fit, and thus if the data in an interval are fit best by a model where the variates are independent, then a probability of 0 is recorded for that interval. This assumption is not required for validation by including attendant variates. But, if in any interval an intercept-only model fits best (i.e., it is not possible to determine whether there is or is not a moving equilibrium), \code{NA} is registered. 
-#' 
-#' @param x A \code{\link[arkhaia]{time_series}} object with at least three variates.
-#' @param dep A vector of the dependent variates to evaluate in \code{x}, given levels in \code{x$variate}.
-#' @param n_iter The number of iterations to run. Default is 1.
-#' @param freqs A vector of frequencies to evaluate. By default a grid from 0.001 to 0.5 is tested at an interval of 0.005.
-#' @param intercept Whether to include the intercept in the least squares spectral analysis via lowest frequency iteration (LSSA-LFI). Default is \code{TRUE}.
-#' @param t_range The range of the time period. Default are the minimum and maximum dates spanned by the data in \code{x}.
-#' @param h_range The range of the potential windows of \eqn{h}. Default is from 0 to entire span of \code{t_range}. 
-#' @param t_grid The length of interval along which to sample \eqn{t}. Default is 1.
-#' @param h_grid The length of interval along which to sample \eqn{h}. Default is 1.
-#' @param method The method of validation to be used: \code{resampling}, \code{permutation}, or \code{attendant}. See \code{\link[arkhaia]{LSSA_LFI_validated}}.
-#' @param sigma2 The variance of normal distribution used when the method is resampling. If \code{NULL} (the default), variance is set according to the mean squared error yielded from the best-fitting LSSA-LFI model.
-#' @param mc The number of Monte Carlo samples to draw if using \code{resampling} or \code{permutation}. Default is \code{10e4}.
-#' @param prob The form of probability used in the output. Default is \code{"haldane"}, which yields terms for a binomial model; other options are \code{"jeffreys"}, \code{"laplace"}, which yield terms for a beta model. See \code{\link[arkhaia]{LSSA_LFI_validated}} for more information.
-#' @param quiet Whether to suppress warning messages. Default is \code{FALSE}.
-#' 
-#' @returns A matrix giving the probability of linear dependence, predicated upon time \eqn{t} and window length \eqn{h}.
-#'
-#' @export
-LSSA_LFI_epoch <- function(x, dep = NULL, n_iter = 1, freqs = seq(0.001, 0.5, by = 0.0005), intercept = TRUE, t_range = NULL, h_range = NULL, t_grid = 1, h_grid = 1, method = "attendant", sigma2 = NULL, mc = 10e4, prob = "haldane", quiet = FALSE) {
-    UseMethod("LSSA_LFI_epoch")
-}
+# #' Period-Variable Linear Dependence via LSSA-LFI Model Selection: Validation
+# #'
+# #' Evaluate pairwise linear dependence between two time series using a LSSA-LFI valdiated model selection (see \code{\link[arkhaia]{LSSA_LFI_validate}}), with variable-length time periods. That is, the probability of linear dependence between variates is computed within a specified set of intervals \eqn{[t, t+h)}, returning a matrices of coefficients according to a binomial or beta distribution (depending on the form of the probability specified). Validation by resampling or permutation requires that a model of linear dependence is the best fit. This assumption is not required for validation by including attendant variates. But, if in any interval an intercept-only model fits best (i.e., it is not possible to determine whether there is or is not a moving equilibrium), \code{NA} is registered. 
+# #' 
+# #' Five or more unique observations are required in each interval for fitting an LSSA-LFI model, which are counted according to the scale set by \code{resolution}.
+# #' 
+# #' @param x A \code{\link[arkhaia]{time_series}} object with at least three variates.
+# #' @param dep A vector of the dependent variates to evaluate in \code{x}, given levels in \code{x$variate}.
+# #' @param n_iter The number of iterations to run. Default is 1.
+# #' @param freqs A vector of frequencies to evaluate. By default a grid from 0.001 to 0.5 is tested at an interval of 0.005.
+# #' @param intercept Whether to include the intercept in the least squares spectral analysis via lowest frequency iteration (LSSA-LFI). Default is \code{TRUE}.
+# #' @param t_range The range of the time period. Default are the minimum and maximum dates spanned by the data in \code{x}.
+# #' @param h_range The range of the potential windows of \eqn{h}. Default is from 0 to entire span of \code{t_range}. 
+# #' @param t_grid The length of interval along which to sample \eqn{t}. Default is 1.
+# #' @param h_grid The length of interval along which to sample \eqn{h}. Default is 1.
+# #' @param resolution Used for counting minimum number of observations within each interval, to avoid having to set \code{freqs} if one variate is sparsely attested over time but another is not. The default value given for \code{resolution} is 1, which for the timescale of years means that observations must be attested in at least 4 different years.
+# #' @param method The method of validation to be used: \code{resampling}, \code{permutation}, or \code{attendant}. See \code{\link[arkhaia]{LSSA_LFI_validate}}.
+# #' @param sigma2 The variance of normal distribution used when the method is resampling. If \code{NULL} (the default), variance is set according to the mean squared error yielded from the best-fitting LSSA-LFI model.
+# #' @param mc The number of Monte Carlo samples to draw if using \code{resampling} or \code{permutation}. Default is \code{10e4}.
+# #' @param prob The form of probability used in the output. Default is \code{"haldane"}, which yields terms for a binomial model; other options are \code{"jeffreys"}, \code{"laplace"}, which yield terms for a beta model. See \code{\link[arkhaia]{LSSA_LFI_validate}} for more information.
+# #' @param quiet Whether to suppress warning messages. Default is \code{FALSE}.
+# #' 
+# #' @returns A matrix giving the probability of linear dependence, predicated upon time \eqn{t} and window length \eqn{h}.
+# #'
+# #' @export
+# LSSA_LFI_epoch <- function(x, dep = NULL, n_iter = 1, freqs = seq(0.001, 0.5, by = 0.0005), intercept = TRUE, t_range = NULL, h_range = NULL, t_grid = 1, h_grid = 1, resolution = 1, method = "attendant", sigma2 = NULL, mc = 10e4, prob = "haldane", quiet = FALSE) {
+#     UseMethod("LSSA_LFI_epoch")
+# }
 
-#' @rdname LSSA_LFI_epoch
-#' @export
-LSSA_LFI_epoch.time_series <- function(x, dep = NULL, n_iter = 1, freqs = seq(0.001, 0.5, by = 0.0005), intercept = TRUE, t_range = NULL, h_range = NULL, t_grid = 1, h_grid = 1, method = "attendant", sigma2 = NULL, mc = 10e4, prob = "haldane", quiet = FALSE) {
-  x$variate <- factor(x$variate)
-  x <- x[order(x$variate), ]
-  if (is.null(dep)) {
-    stop("must supply the set of dependent variates in x to validate.")
-  }
-  if (!is.character(dep)) {
-    stop("invalid input type for dep.")
-  }
-  # if (length(pair) != 2) {
-  #   stop("pair must contain two elements")
-  # }
-  if (NA %in% match(dep, levels(x$variate))) {
-    stop("dep contains element(s) not in time_series input")
-  }
-  if (!(prob %in% c("haldane", "jeffreys", "laplace"))) {
-    stop('prob must be "haldane", "jeffreys", or "laplace"')
-  }
+# #' @rdname LSSA_LFI_epoch
+# #' @export
+# LSSA_LFI_epoch.time_series <- function(x, dep = NULL, n_iter = 1, freqs = seq(0.001, 0.5, by = 0.0005), intercept = TRUE, t_range = NULL, h_range = NULL, t_grid = 1, h_grid = 1, resolution = 1, method = "attendant", sigma2 = NULL, mc = 10e4, prob = "haldane", quiet = FALSE) {
+#   x$variate <- factor(x$variate)
+#   x <- x[order(x$variate), ]
+#   if (is.null(dep)) {
+#     stop("must supply the set of dependent variates in x to validate.")
+#   }
+#   if (!is.character(dep)) {
+#     stop("invalid input type for dep.")
+#   }
+#   # if (length(pair) != 2) {
+#   #   stop("pair must contain two elements")
+#   # }
+#   if (NA %in% match(dep, levels(x$variate))) {
+#     stop("dep contains element(s) not in time_series input")
+#   }
+#   if (!(prob %in% c("haldane", "jeffreys", "laplace"))) {
+#     stop('prob must be "haldane", "jeffreys", or "laplace"')
+#   }
 
-  if (isTRUE(intercept)) {
-    intrcpt <- 1
-  } else if (isFALSE(intercept)) {
-    intrcpt <- 0
-  } else {
-    stop('intecept must be TRUE or FALSE.')
-  }
+#   if (isTRUE(intercept)) {
+#     intrcpt <- 1
+#   } else if (isFALSE(intercept)) {
+#     intrcpt <- 0
+#   } else {
+#     stop('intecept must be TRUE or FALSE.')
+#   }
 
-  start_ <- min(x$t)
-  end_ <- max(x$t)
-  if (is.null(t_range)) {
-    t_ <- seq(start_, end_, by = t_grid)
-  } else {
-    t_ <- seq(t_range[1], t_range[2], by = t_grid)
-  }
-  if (is.null(h_range)) {
-    h_ <- seq(h_grid, (end_ - start_) + h_grid, by = h_grid)
-  } else {
-    h_ <- seq(h_range[1], h_range[2], by = h_grid)
-  }
-  mat_k <- matrix(NA, nrow = length(t_), ncol = length(h_))
-  mat_n <- matrix(NA, nrow = length(t_), ncol = length(h_))
-  mat_params <- matrix(NA, nrow = length(t_), ncol = length(h_))
+#   start_ <- min(x$t)
+#   end_ <- max(x$t)
+#   if (is.null(t_range)) {
+#     t_ <- seq(start_, end_, by = t_grid)
+#   } else {
+#     t_ <- seq(t_range[1], t_range[2], by = t_grid)
+#   }
+#   if (is.null(h_range)) {
+#     h_ <- seq(h_grid, (end_ - start_) + h_grid, by = h_grid)
+#   } else {
+#     h_ <- seq(h_range[1], h_range[2], by = h_grid)
+#   }
+#   mat_k <- matrix(NA, nrow = length(t_), ncol = length(h_))
+#   mat_n <- matrix(NA, nrow = length(t_), ncol = length(h_))
+#   mat_params <- matrix(NA, nrow = length(t_), ncol = length(h_))
 
-  if (length(dep) == 2) {
-    sets0 <- matrix(c(0,0,0,
-                      0,0,1,
-                      0,1,0,
-                      0,1,1,
-                      0,1,2), ncol = 3, byrow = TRUE)
-    if (method == "attendant" & nlevels(x$variate) < 3) {
-      stop("need at least three variates to validate two variates for dependence")
-    }
-  } else if (length(dep) == 3) {
-    sets0 <- matrix(c(0,0,0,0,
-                      0,0,0,1,
-                      0,0,1,0,
-                      0,1,0,0,
-                      0,1,1,1,
-                      0,0,1,1,
-                      0,1,0,1,
-                      0,1,1,0,
-                      0,0,1,2,
-                      0,1,0,2,
-                      0,1,2,0,
-                      0,1,1,2,
-                      0,1,2,2,
-                      0,1,2,1,
-                      0,1,2,3), ncol = 4, byrow = TRUE)
-    if (method == "attendant" & nlevels(x$variate) < 4) {
-      stop("need at least four variates to validate three variates for dependence")
-    }
-  } else {
-    stop('dep exceeds possible number of variates to validate')
-  }
-  for (ti in 1:length(t_)) {
-    for (hi in 1:length(h_)) {
-      if (t_[ti] + h_[hi] <= end_) {
-        do_lssa <- TRUE
+#   if (length(dep) == 2) {
+#     sets0 <- matrix(c(0,0,0,
+#                       0,0,1,
+#                       0,1,0,
+#                       0,1,1,
+#                       0,1,2), ncol = 3, byrow = TRUE)
+#     if (method == "attendant" & nlevels(x$variate) < 3) {
+#       stop("need at least three variates to validate two variates for dependence")
+#     }
+#   } else if (length(dep) == 3) {
+#     sets0 <- matrix(c(0,0,0,0,
+#                       0,0,0,1,
+#                       0,0,1,0,
+#                       0,1,0,0,
+#                       0,1,1,1,
+#                       0,0,1,1,
+#                       0,1,0,1,
+#                       0,1,1,0,
+#                       0,0,1,2,
+#                       0,1,0,2,
+#                       0,1,2,0,
+#                       0,1,1,2,
+#                       0,1,2,2,
+#                       0,1,2,1,
+#                       0,1,2,3), ncol = 4, byrow = TRUE)
+#     if (method == "attendant" & nlevels(x$variate) < 4) {
+#       stop("need at least four variates to validate three variates for dependence")
+#     }
+#   } else {
+#     stop('dep exceeds possible number of variates to validate')
+#   }
+#   for (ti in 1:length(t_)) {
+#     for (hi in 1:length(h_)) {
+#       if (t_[ti] + h_[hi] <= end_) {
+#         do_lssa <- TRUE
+#         trimmed <- trim_epoch(x, epoch = c(t_[ti], t_[ti] + h_[hi]))
+#         t_count <- data.frame(t = round(trimmed$t / resolution) * resolution, variate = trimmed$variate)
+#         t_count <- unique(t_count)
+#         n_obs_ <- table(t_count$variate)
+#         vars_ <- names(n_obs_[n_obs_ > 4])
+#         trimmed <- trimmed[trimmed$variate %in% vars_,]
+#         x_count <- data.frame(x = trimmed[,2], variate = trimmed$variate)
+#         x_count <- unique(x_count)
+#         n_obs_ <- table(x_count$variate)
+#         vars_ <- names(n_obs_[n_obs_ > 4])
+#         trimmed <- trimmed[trimmed$variate %in% vars_,]
+#         trimmed$variate <- factor(trimmed$variate)
 
-        trimmed <- trim_epoch(x, epoch = c(t_[ti], t_[ti] + h_[hi]))
-        n_obs_ <- table(trimmed$variate)
-        vars_ <- names(n_obs_[n_obs_ > 3])
-        trimmed <- trimmed[trimmed$variate %in% vars_,]
-        trimmed$variate <- factor(trimmed$variate)
-
-        if ((length(dep) == 2 & nlevels(trimmed$variate) < 3) | (length(dep) == 3 & nlevels(trimmed$variate) < 4)) {
-          do_lssa <- FALSE
-        }        
-        if (NA %in% match(dep, vars_)) { 
-        #if (!(dep[1] %in% vars_ & pair[2] %in% vars_)) {
-          do_lssa <- FALSE
-        }
+#         if ((length(dep) == 2 & nlevels(trimmed$variate) < 3) | (length(dep) == 3 & nlevels(trimmed$variate) < 4)) {
+#           do_lssa <- FALSE
+#         }        
+#         if (NA %in% match(dep, vars_)) { 
+#         #if (!(dep[1] %in% vars_ & pair[2] %in% vars_)) {
+#           do_lssa <- FALSE
+#         }
         
-        if (isTRUE(do_lssa)) {
-          n_iter_ <- min(c(n_obs_, n_iter))
+#         if (isTRUE(do_lssa)) {
+#           n_iter_ <- min(c(n_obs_, n_iter))
 
-          n <- nlevels(trimmed$variate)
-          x_rows <- table(trimmed$variate)
-          idx <- c(0, cumsum(x_rows)[1:(n-1)]) 
-          if (length(x_rows) == 1) {
-            idx <- idx[1]
-          }
+#           n <- nlevels(trimmed$variate)
+#           x_rows <- table(trimmed$variate)
+#           idx <- c(0, cumsum(x_rows)[1:(n-1)]) 
+#           if (length(x_rows) == 1) {
+#             idx <- idx[1]
+#           }
 
-          if (method %in% c("resampling", "permutation")) {
-            # check whether linear dependence is the best model, if not assign 0
-            chk <- LSSA_LFI_dependence_arma(as.matrix(trimmed[,1:2]), idx, x_rows, sets0, n_iter, freqs, intrcpt) + 1 # add 1 for R indexing
-            #chk <- LSSA_LFI_dependence(xd, sets = sets0, n_iter = n_iter, freqs = freqs, intercept = intercept)
-            if (!(chk %in% c(1,2))) {
-              mat_k[(length(h_) - hi)+1,ti] <- 0
-              mat_n[(length(h_) - hi)+1,ti] <- 1
-            } else {
-              # check whether k > 0, if not assign 0
-              out1 <- LSSA_LFI(trimmed, n_iter = n_iter_, freqs = freqs, intercept = intercept, AIC = TRUE, quiet = TRUE)
-              rss0 <- sum((trimmed[,2] - mean(trimmed[,2]))^2)
-              nxi <- nrow(trimmed)
-              aic0 <- 2 * (1 + intrcpt) + nxi * log(rss0 / nxi) + nxi + nxi * log(2 * pi)
-              if (aic0 < out1$aic[length(out1$rss)]) {
-                mat_k[(length(h_) - hi)+1,ti] <- NA
-                mat_n[(length(h_) - hi)+1,ti] <- NA
-              } else {
-                out0 <- LSSA_LFI_validated(trimmed, dep = dep, n_iter = n_iter_, freqs = freqs, intercept = intercept, method = method, sigma2 = sigma2, mc = mc, prob = "haldane", quiet = TRUE)
-                mat_k[(length(h_) - hi)+1,ti] <- out0$coefs[1]
-                mat_n[(length(h_) - hi)+1,ti] <- out0$coefs[2]
-              }
-            }
-          } else if (method == "attendant") {
-            # check whether k > 0, if not assign 0
-            out1 <- LSSA_LFI(trimmed, n_iter = n_iter_, freqs = freqs, intercept = intercept, AIC = TRUE, quiet = TRUE)
-            rss0 <- sum((trimmed[,2] - mean(trimmed[,2]))^2)
-            nxi <- nrow(trimmed)
-            aic0 <- 2 * (1 + intrcpt) + nxi * log(rss0 / nxi) + nxi + nxi * log(2 * pi)
-            if (aic0 < out1$aic[length(out1$rss)]) {
-              mat_k[(length(h_) - hi)+1,ti] <- NA
-              mat_n[(length(h_) - hi)+1,ti] <- NA
-            } else {
-              out0 <- LSSA_LFI_validated(trimmed, dep, n_iter = n_iter_, freqs = freqs, intercept = intercept, method = "attendant", sigma2 = sigma2, mc = mc, prob = "haldane", quiet = TRUE)
-              mat_k[(length(h_) - hi)+1,ti] <- out0$coefs[1]
-              mat_n[(length(h_) - hi)+1,ti] <- out0$coefs[2]
-            }
-          }
-        }
-      }
-    }
-    message("Percent complete: ", round(ti/length(t_), 2)*100, "%")
-  }
-  colnames(mat_k) <- t_
-  rownames(mat_k) <- rev(h_)
-  colnames(mat_n) <- t_
-  rownames(mat_n) <- rev(h_)
+#           if (method %in% c("resampling", "permutation")) {
+#             # check whether linear dependence is the best model
+#             chk <- LSSA_LFI_dependence_arma(as.matrix(trimmed[,1:2]), idx, x_rows, sets0, n_iter, freqs, intrcpt) + 1 # add 1 for R indexing
+#             #chk <- LSSA_LFI_dependence(xd, sets = sets0, n_iter = n_iter, freqs = freqs, intercept = intercept)
+#             if (chk %in% c(1,2)) {
+#               # check whether k > 0, if not assign 0
+#               out1 <- LSSA_LFI(trimmed, n_iter = n_iter_, freqs = freqs, intercept = intercept, AIC = TRUE, quiet = TRUE)
+#               rss0 <- sum((trimmed[,2] - mean(trimmed[,2]))^2)
+#               nxi <- nrow(trimmed)
+#               aic0 <- 2 * (1 + intrcpt) + nxi * log(rss0 / nxi) + nxi + nxi * log(2 * pi)
+#               if (aic0 > out1$aic[length(out1$rss)]) {
+#                 out0 <- LSSA_LFI_validate(trimmed, dep = dep, n_iter = n_iter_, freqs = freqs, intercept = intercept, method = method, sigma2 = sigma2, mc = mc, prob = "haldane", quiet = TRUE)
+#                 mat_k[(length(h_) - hi)+1,ti] <- out0$coefs[1]
+#                 mat_n[(length(h_) - hi)+1,ti] <- out0$coefs[2]
+#               }
+#             }
+#           } else if (method == "attendant") {
+#             # check whether k > 0, if not assign 0
+#             print("1")
+#             trimmed0 <- trimmed[trimmed$variate %in% dep,]
+#             print(trimmed0)
+#             out1 <- LSSA_LFI(trimmed0, n_iter = n_iter_, freqs = freqs, intercept = intercept, AIC = TRUE, quiet = TRUE)
+#             print("2")
+#             rss0 <- sum((trimmed0[,2] - mean(trimmed0[,2]))^2)
+#             nxi <- nrow(trimmed0)
+#             aic0 <- 2 * (1 + intrcpt) + nxi * log(rss0 / nxi) + nxi + nxi * log(2 * pi)
+#             if (aic0 > out1$aic[length(out1$rss)]) {
+#               out0 <- LSSA_LFI_validate(trimmed, dep, n_iter = n_iter_, freqs = freqs, intercept = intercept, method = "attendant", sigma2 = sigma2, mc = mc, prob = "haldane", quiet = TRUE)
+#               print("3")
+#               mat_k[(length(h_) - hi)+1,ti] <- out0$coefs[1]
+#               mat_n[(length(h_) - hi)+1,ti] <- out0$coefs[2]
+#             }
+#           }
+#         }
+#       }
+#     }
+#     message("Percent complete: ", round(ti/length(t_), 2)*100, "%")
+#   }
+#   colnames(mat_k) <- t_
+#   rownames(mat_k) <- rev(h_)
+#   colnames(mat_n) <- t_
+#   rownames(mat_n) <- rev(h_)
     
-  if (prob == "haldane") {
-    mat <- mat_k / mat_n
-    coefs <- list(k = mat_k, n = mat_n)
-    out <- list(mean = mat, coefs = coefs)
-  } else if (prob == "jeffreys") {
-    mat_alpha <- mat_k + 0.5
-    mat_beta <- mat_n - mat_k + 0.5
-    mat <- mat_alpha / (mat_alpha + mat_beta)
-    coefs <- list(alpha = mat_alpha, beta = mat_beta)
-    out <- list(mean = mat, coefs = coefs)
-  } else if (prob == "laplace") {
-    mat_alpha <- mat_k + 1
-    mat_beta <- mat_n - mat_k + 1
-    mat <- mat_alpha / (mat_alpha + mat_beta)
-    coefs <- list(alpha = mat_alpha, beta = mat_beta)
-    out <- list(mean = mat, coefs = coefs)
-  }
+#   if (prob == "haldane") {
+#     mat <- mat_k / mat_n
+#     coefs <- list(k = mat_k, n = mat_n)
+#     out <- list(mean = mat, coefs = coefs)
+#   } else if (prob == "jeffreys") {
+#     mat_alpha <- mat_k + 0.5
+#     mat_beta <- mat_n - mat_k + 0.5
+#     mat <- mat_alpha / (mat_alpha + mat_beta)
+#     coefs <- list(alpha = mat_alpha, beta = mat_beta)
+#     out <- list(mean = mat, coefs = coefs)
+#   } else if (prob == "laplace") {
+#     mat_alpha <- mat_k + 1
+#     mat_beta <- mat_n - mat_k + 1
+#     mat <- mat_alpha / (mat_alpha + mat_beta)
+#     coefs <- list(alpha = mat_alpha, beta = mat_beta)
+#     out <- list(mean = mat, coefs = coefs)
+#   }
 
-  return(out)
-}
+#   return(out)
+# }
 
 
 
@@ -915,7 +921,6 @@ LSSA_LFI_multi <- function(x, n_iter = 1, freqs = seq(0.001, 0.5, by = 0.0005), 
 #' @rdname LSSA_LFI_multi
 #' @export
 LSSA_LFI_multi.time_series <- function(x, n_iter = 1, freqs = seq(0.001, 0.5, by = 0.0005), intercept = TRUE, AIC = FALSE) {
-
 
   x$variate <- factor(x$variate)
   x <- x[order(x$variate), ]

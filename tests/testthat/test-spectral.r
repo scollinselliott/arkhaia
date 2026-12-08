@@ -39,7 +39,7 @@ test_that("trim_epoch works", {
 })
 
 test_that("Correct validated candidate model selected", {
-  res <- LSSA_LFI_validated(Y3, dep = c("x1", "x2"), n_iter = 50, method = "attendant")
+  res <- LSSA_LFI_validate(Y3, dep = c("x1", "x2"), n_iter = 50, method = "attendant")
   expect_equal(res$mean, 1)
 })
 
